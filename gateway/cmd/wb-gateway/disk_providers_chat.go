@@ -15,6 +15,14 @@ var diskCodeArtsSeeds = []string{
 	"GLM-5.2", "GLM-5.2-ArkTS-SPARK", "GLM-5.1", "GLM-4.7",
 	"OpenPangu-2.0-Pro", "OpenPangu-2.0-Flash",
 	"Qwen3-VL-235B", "Qwen3.5-397B-A17B-VL", "Qwen3.6-27B-VL",
+	// PATCHED-BY-OPS (2026-12-15): 自治模式没有 CodeArts 模型发现，清单只认这
+	// 份内置列表（upstream docs/hybrid/Report-M20.1.md 明确写了「模型目录来自
+	// 内置清单，不会通过面板动态拉取」）。本部署对外白名单里的模型必须补进来，
+	// 否则 dispatch 会以 admission denied 拒绝。
+	"deepseek-v4.1-flash-1017", "deepseek-v4.1-flash",
+	"glm-5.3", "glm-5.3-flash", "glm-5.2-sft-harmony",
+	"kimi-k3", "kimi-k3.1-pro", "speed",
+	"openpangu-2.1-pro",
 }
 
 type diskThirdPartyConfig struct {

@@ -40,6 +40,13 @@ var diskChatModels = map[string][]string{
 		"deepseek-v3-0324",
 		"hunyuan-2.0-instruct",
 		"hunyuan-chat",
+		// PATCHED-BY-OPS (2026-12-15): 补齐白名单/目录里实际用到的模型。
+		"glm-5.4",
+		"hy4flash-free",
+		"step-5",
+		"openpangu-2.0-flash",
+		"openpangu-2.0-pro",
+		"minimax-m4",
 	},
 	"intl": {
 		"deepseek-v4.1-flash",
@@ -60,5 +67,7 @@ var diskChatModels = map[string][]string{
 		"gpt-6-sol",
 		"gpt-6-luna",
 		"gpt-6.1-sol",
+		// PATCHED-BY-OPS (2026-12-15): 补齐白名单里用到的模型。
+		"deepseek-v4.1-flash-1017",
 	},
 }
