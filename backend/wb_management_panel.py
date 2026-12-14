@@ -17,10 +17,14 @@ def get_panel_status(app, handler):
     # Answer without a token: the dashboard needs to know whether to
     # show the login screen before it can hold a session.
     crypto_ok, crypto_reason = wb_settings.check_pbkdf2_available()
+    # PATCHED-BY-OPS (2026-12-15): 本机环回已由 _panel_ok() 放行（前端首帧也
+    # 直接进面板），这里一并把"还需要密码"与"默认密码"提示关掉，避免本地面板
+    # 每次登录/刷新都弹默认密码横幅。远端未认证仍返回 True。
+    authenticated = handler._panel_ok()
     info = {
-        "panel_password_required": True,
-        "panel_password_is_default": wb_settings.panel_password_is_default(app.ACCOUNTS_DIR),
-        "authenticated": handler._panel_ok(),
+        "panel_password_required": not authenticated,
+        "panel_password_is_default": (not authenticated) and wb_settings.panel_password_is_default(app.ACCOUNTS_DIR),
+        "authenticated": authenticated,
         "crypto_ok": crypto_ok,
         "outbound_tls": wb_upstream_pool.tls_status(),
     }

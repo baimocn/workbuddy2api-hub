@@ -23,6 +23,15 @@ const PANEL_REMEMBER_KEY = 'wb-proxy-panel-remember';
   try { panelToken = sessionStorage.getItem(PANEL_STORE) || ''; } catch(e){}
   try { panelToken = panelToken || localStorage.getItem(PANEL_STORE) || ''; } catch(e){}
   if(panelToken) document.documentElement.classList.add('wb-panel-session');
+  /* PATCHED-BY-OPS (2026-12-15): 本地环回访问直接跳过登录闸门首帧（后端
+     WB_PANEL_LOOPBACK_OPEN=1 时 _panel_ok() 对 loopback 放行；若后端没开，
+     bootPanel() 的 /panel/status 复核会把闸门放回来，不会假装已登录）。 */
+  try {
+    var _wbHost = (location.hostname || '').toLowerCase();
+    if(_wbHost === '127.0.0.1' || _wbHost === 'localhost' || _wbHost === '[::1]' || _wbHost === '::1') {
+      document.documentElement.classList.add('wb-panel-session');
+    }
+  } catch(e){}
 })();
 /* 新导航使用显式 URL 参数启用，默认保留用户现有布局。 */
 (function(){

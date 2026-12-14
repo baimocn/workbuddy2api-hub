@@ -64,16 +64,22 @@ class RequestAuth:
         """True when the request carries a right key (or no key is needed)."""
         # An authenticated panel session also unlocks the management APIs,
         # so the browser never has to keep the API key in localStorage.
-        #
-        # NOTE (2026-12-15): use the strict check here, not _panel_ok(): the
-        # loopback trust added there is for the local dashboard only; letting
-        # it satisfy _key_ok() would let any local process call the inference
-        # endpoints without an API key.
         try:
             token = self._panel_token()
         except AttributeError:
             token = ""
         if app.PANEL.valid(token):
+            return True
+        # PATCHED-BY-OPS (2026-12-15): the loopback trust in _panel_ok() is
+        # for the local dashboard's management routes only. Do not let it
+        # satisfy inference endpoints (/v1/messages etc.), which still need
+        # a real API key.
+        try:
+            path = urlparse(self.path).path
+        except Exception:
+            path = ""
+        is_panel = getattr(self, "_is_panel_route", None)
+        if is_panel is not None and is_panel(path) and self._panel_ok():
             return True
         if getattr(getattr(self, 'server', None), 'managed_panel', False) is True:
             # Inference keys belong to the Go listener. Never fall through
