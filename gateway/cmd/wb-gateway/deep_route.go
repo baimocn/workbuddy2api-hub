@@ -27,10 +27,31 @@ import "workbuddy2api-hub/wb-gateway/internal/dispatch"
 // the per-account route catalogue. An account's own `Models` list is the
 // authoritative answer to "can this realm serve the model"; `routeModels`
 // widens that for chat routes where the catalogue is per-route.
-func autoRouteRealm(model string, accounts []dispatch.Account, routeModels map[string]map[string][]string, defaultRealm string) string {
+func autoRouteRealm(model string, exposed map[string][]string, accounts []dispatch.Account, routeModels map[string]map[string][]string, defaultRealm string) string {
 	name := routeLower(model)
 	if name == "" {
 		return ""
+	}
+	// PATCHED-BY-OPS (2026-12-15): 白名单优先（照搬 2.2.7 local_auto_route）。
+	// settings.json 的 exposed_models 是出口级勾选：某个模型只在一个出口
+	// 勾选过，就去那个出口——这是最硬的证据。没有这条时，像 GLM-5.2 这种
+	// cn 静态表里也有、但 WorkBuddy 实际会 11102 拒绝的模型会被错误分流到 cn。
+	if len(exposed) > 0 {
+		var marked, unmarked []string
+		for _, realm := range []string{"cn", "codearts"} {
+			list, ok := exposed[realm]
+			if !ok {
+				continue
+			}
+			if containsFold(list, name) {
+				marked = append(marked, realm)
+			} else {
+				unmarked = append(unmarked, realm)
+			}
+		}
+		if len(marked) == 1 && len(unmarked) >= 1 {
+			return marked[0]
+		}
 	}
 	if isCNOnlyModel(name) {
 		return "cn"

@@ -12,17 +12,13 @@ import (
 // Only the offline, non-benefit CodeArts seeds are safe before discovery.
 // Raccoon permits sn- direct requests only when the whole family is usable.
 var diskCodeArtsSeeds = []string{
-	"GLM-5.2", "GLM-5.2-ArkTS-SPARK", "GLM-5.1", "GLM-4.7",
-	"OpenPangu-2.0-Pro", "OpenPangu-2.0-Flash",
-	"Qwen3-VL-235B", "Qwen3.5-397B-A17B-VL", "Qwen3.6-27B-VL",
-	// PATCHED-BY-OPS (2026-12-15): 自治模式没有 CodeArts 模型发现，清单只认这
-	// 份内置列表（upstream docs/hybrid/Report-M20.1.md 明确写了「模型目录来自
-	// 内置清单，不会通过面板动态拉取」）。本部署对外白名单里的模型必须补进来，
-	// 否则 dispatch 会以 admission denied 拒绝。
-	"deepseek-v4.1-flash-1017", "deepseek-v4.1-flash",
-	"glm-5.3", "glm-5.2-sft-harmony",
-	"kimi-k3", "kimi-k3.1-pro", "speed",
-	"openpangu-2.1-pro",
+	// PATCHED-BY-OPS (2026-12-15): 以本部署账号在上游 /codearts/overview 的
+	// 实际目录为准（Auto 为面板伪模型，不在 Chat 列表里）。GLM-4.7 是上游
+	// TestDiskProvidersModelsAndLimits 断言必须存在的种子，继续保留。
+	"GLM-5.2", "deepseek-v4-flash", "deepseek-v4-pro", "openpangu-2.1-pro",
+	"glm-5.3", "glm-5.2-sft-harmony", "deepseek-v4.1-flash-1017",
+	"deepseek-v4.1-flash", "kimi-k3", "kimi-k3.1-pro", "speed",
+	"GLM-4.7",
 }
 
 type diskThirdPartyConfig struct {

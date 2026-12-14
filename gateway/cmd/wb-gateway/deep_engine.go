@@ -39,6 +39,9 @@ type deepPolicy struct {
 	EmbeddingRealms map[string]string              `json:"embedding_realms"`
 	dispatch.Config
 	Default       string                       `json:"default_realm"`
+	// PATCHED-BY-OPS (2026-12-15): 2.2.7 的出口级模型白名单，仅用于自动分流
+	// 的「白名单优先」规则（见 deep_route.go）；请求准入由 Key.Models 负责。
+	ExposedModels map[string][]string          `json:"exposed_models,omitempty"`
 	Aliases       map[string]string            `json:"aliases"`
 	Prompt        string                       `json:"prompt"`
 	ReplacePrompt bool                         `json:"replace_prompt"`
@@ -471,7 +474,7 @@ func (g *gateway) deepRequest(w http.ResponseWriter, r *http.Request, routeName 
 		// instruction and must never be overridden; the key-bound realm is
 		// applied later in dispatch and wins over everything.
 		if realm == "" && chat {
-			realm = autoRouteRealm(model, p.Accounts, p.RouteModels, "")
+			realm = autoRouteRealm(model, p.ExposedModels, p.Accounts, p.RouteModels, "")
 		}
 		if realm == "" {
 			realm = p.Default

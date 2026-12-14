@@ -48,6 +48,15 @@ func diskSettings(raw []byte, p *deepPolicy) error {
 	if next.Aliases, ok = diskAliases(m); !ok {
 		return errors.New("invalid gateway model aliases")
 	}
+	// PATCHED-BY-OPS (2026-12-15): 读 2.2.7 遗留的出口白名单，仅用于自动分流。
+	// 格式 {realm: [model,...]}；解析失败忽略（不影响准入，准入由 Key.Models 管）。
+	next.ExposedModels = nil
+	if raw, exists := m["exposed_models"]; exists && string(raw) != "null" {
+		var exposed map[string][]string
+		if json.Unmarshal(raw, &exposed) == nil {
+			next.ExposedModels = exposed
+		}
+	}
 	if next.Prompt, next.ReplacePrompt, ok = diskPrompt(m); !ok {
 		return errors.New("invalid gateway prompt")
 	}

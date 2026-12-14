@@ -44,8 +44,6 @@ var diskChatModels = map[string][]string{
 		"glm-5.4",
 		"hy4flash-free",
 		"step-5",
-		"openpangu-2.0-flash",
-		"openpangu-2.0-pro",
 		"minimax-m4",
 	},
 	"intl": {
