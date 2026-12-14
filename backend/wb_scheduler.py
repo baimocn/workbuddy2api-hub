@@ -264,8 +264,8 @@ class Scheduler:
                 continue
             self._reload_schedule()
             self._calc_next_fire()
-            if (self.enabled
-                    and time.time() - self._last_codearts_keepalive >= 600):
+            if (self.enabled and not self._managed
+                    and time.time() - self._last_codearts_keepalive >= 1800):
                 self._last_codearts_keepalive = time.time()
                 try:
                     self._run_codearts_keepalive(True)
@@ -599,10 +599,6 @@ class Scheduler:
         codearts_checkin = regular and (force or cycle_hour in self.codearts_checkin_hours)
         raccoon_checkin = regular and (force or cycle_hour in self.raccoon_checkin_hours)
         run_keepalive = not self._managed and regular and (force or cycle_hour in self.keepalive_hours)
-        # PATCHED-BY-OPS (2026-12-15): Go 自治模式只续 WorkBuddy（disk_refresh
-        # 只认 cn/intl），CodeArts 的 cloud token 每小时过期，必须由 Python 侧
-        # 继续保活，否则 Go 池里会留着过期号随机 502。
-        run_codearts_keepalive = regular and (force or cycle_hour in self.keepalive_hours)
         run_cat = regular and (force or cycle_hour in self.cat_hours)
         if not self.pool:
             self.log("账号池不可用，跳过本次巡检")
@@ -617,7 +613,7 @@ class Scheduler:
 
         if not accounts and not (
                 self._codearts_checkin_pending(codearts_checkin)
-                or self._codearts_keepalive_pending(run_codearts_keepalive)
+                or self._codearts_keepalive_pending(run_keepalive)
                 or self._raccoon_checkin_pending(raccoon_checkin)
                 or self._raccoon_keepalive_pending(run_keepalive)):
             self.log("暂无可用的活跃账号，跳过本次巡检")
@@ -818,7 +814,7 @@ class Scheduler:
         if self._managed and self._stop_event.is_set():
             return False
         codearts_checkin_count = self._run_codearts_checkin(codearts_checkin)
-        codearts_keepalive_count = self._run_codearts_keepalive(run_codearts_keepalive)
+        codearts_keepalive_count = self._run_codearts_keepalive(run_keepalive)
         raccoon_checkin_count = self._run_raccoon_checkin(raccoon_checkin)
         raccoon_keepalive_count = self._run_raccoon_keepalive(run_keepalive)
         self.log(f"巡检完成：Token保活 {refreshed_count} 个，国内签到 {checkin_count} 个，CodeArts 签到 {codearts_checkin_count} 个，CodeArts 保活 {codearts_keepalive_count} 个，小浣熊签到 {raccoon_checkin_count} 个，小浣熊保活 {raccoon_keepalive_count} 个，活跃上报 {report_count} 个，猫猫日常 {travel_count} 个，国际活跃 {daily_chat_count} 个")
