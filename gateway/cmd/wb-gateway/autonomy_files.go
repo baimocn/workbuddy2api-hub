@@ -208,6 +208,11 @@ type providerEntry struct {
 	Cool     float64  `json:"cool_until"`
 	Models   []string `json:"disabled_models"`
 	Weight   int
+	// PATCHED-BY-OPS (2026-12-15): 3010 保活进程把 CodeArts 余额写进 state；
+	// Go 不自己拉余额，靠这个快照跳过 0 积分号。6 小时未更新视为过期，
+	// 避免保活进程停掉后账号被永久排除。
+	CreditsRemain *float64 `json:"credits_remain"`
+	CreditsAt     float64  `json:"credits_at"`
 }
 type providerState struct {
 	file    fileStamp
@@ -237,6 +242,10 @@ func readProviderState(dir string) providerState {
 func (s providerState) apply(f *credentialStamp, uid string, now int64) bool {
 	row := s.entries[uid]
 	if s.entries == nil || row.Disabled || row.Manual || row.Relogin || row.Cool > float64(now) {
+		return false
+	}
+	if row.CreditsRemain != nil && *row.CreditsRemain <= 0 &&
+		row.CreditsAt >= float64(now-6*3600) {
 		return false
 	}
 	for _, m := range row.Models {
