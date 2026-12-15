@@ -10584,6 +10584,81 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
   #chatScheduling input[type=number]{font-size:16px}
 }
 </style>
+<style id="ops-panel-opt">
+/* PATCHED-BY-OPS (2026-12-15): 华为云 CodeArts / 小浣熊 Raccoon 账号表布局优化。
+   1280 宽下两张表都能完整显示、不截断；操作按钮收紧成两行。 */
+@media (min-width:641px){
+  /* ---- CodeArts ---- */
+  #codeartsAccounts table.codearts-table{table-layout:fixed;width:100%;min-width:860px}
+  #codeartsAccounts table.codearts-table th,
+  #codeartsAccounts table.codearts-table td{padding:8px 6px!important;vertical-align:middle!important}
+  #codeartsAccounts table.codearts-table th{text-align:center}
+  #codeartsAccounts table.codearts-table th:first-child{text-align:left}
+  #codeartsAccounts table.codearts-table th:last-child,
+  #codeartsAccounts table.codearts-table td.cc-actions{padding:6px 3px!important;white-space:normal!important}
+  #codeartsAccounts table.codearts-table col.cc-account{width:178px}
+  #codeartsAccounts table.codearts-table col.cc-status{width:74px}
+  #codeartsAccounts table.codearts-table col.cc-token{width:98px}
+  #codeartsAccounts table.codearts-table col.cc-egress{width:118px}
+  #codeartsAccounts table.codearts-table col.cc-credits{width:100px}
+  #codeartsAccounts table.codearts-table col.cc-conc{width:46px}
+  #codeartsAccounts table.codearts-table col.cc-checkin{width:58px}
+  #codeartsAccounts table.codearts-table col.cc-actions{width:234px}
+  #codeartsAccounts .acct-actions-col{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center}
+  #codeartsAccounts .acct-actions-row{display:flex;gap:3px;justify-content:center;flex-wrap:nowrap}
+  #codeartsAccounts .acct-actions-row button{padding:2px 5px;font-size:10.5px;line-height:1.25;min-height:22px;white-space:nowrap}
+  #codeartsAccounts .token-cell{display:flex;flex-direction:column;gap:1px;line-height:1.3}
+  #codeartsAccounts .token-cell b{font-size:12px;font-weight:600}
+  #codeartsAccounts .token-date{font-size:10.5px;color:var(--dim);white-space:nowrap}
+  #codeartsAccounts .cc-account{overflow-wrap:anywhere;word-break:break-all}
+  #codeartsAccounts .cc-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;word-break:normal}
+  #codeartsAccounts .slot-select{max-width:100%;width:100%;padding:3px 5px;font-size:11px}
+  #codeartsAccounts .badge{white-space:nowrap}
+
+  /* ---- Raccoon ---- */
+  #raccoonAccounts table.account-cards{table-layout:fixed;width:100%!important;min-width:860px!important}
+  #raccoonAccounts table.account-cards col.rc-check{width:30px}
+  #raccoonAccounts table.account-cards col.rc-name{width:124px}
+  #raccoonAccounts table.account-cards col.rc-tags{width:96px}
+  #raccoonAccounts table.account-cards col.rc-status{width:74px}
+  #raccoonAccounts table.account-cards col.rc-activity{width:52px}
+  #raccoonAccounts table.account-cards col.rc-egress{width:76px}
+  #raccoonAccounts table.account-cards col.rc-weight{width:46px}
+  #raccoonAccounts table.account-cards col.rc-reserve{width:50px}
+  #raccoonAccounts table.account-cards col.rc-credits{width:104px}
+  #raccoonAccounts table.account-cards col.rc-usage{width:62px}
+  #raccoonAccounts table.account-cards col.rc-actions{width:222px}
+  #raccoonAccounts table.account-cards th,
+  #raccoonAccounts table.account-cards td{padding:8px 6px!important;vertical-align:middle!important}
+  #raccoonAccounts table.account-cards th:nth-child(1),
+  #raccoonAccounts table.account-cards tbody tr:not(.cool-row) td:nth-child(1){left:0;width:30px;padding-left:2px!important;padding-right:2px!important}
+  #raccoonAccounts table.account-cards th:nth-child(2),
+  #raccoonAccounts table.account-cards tbody tr:not(.cool-row) td:nth-child(2){left:30px}
+  #raccoonAccounts table.account-cards th:nth-child(3),
+  #raccoonAccounts table.account-cards tbody tr:not(.cool-row) td:nth-child(3){left:154px}
+  #raccoonAccounts table.account-cards th:last-child,
+  #raccoonAccounts table.account-cards td.acct-actions{min-width:222px!important;width:222px!important;padding-left:3px!important;padding-right:3px!important}
+  #raccoonAccounts .acct-actions-col{min-width:0!important}
+  #raccoonAccounts .acct-actions-row{gap:3px}
+  #raccoonAccounts .acct-actions-row button{padding:2px 4px;font-size:10px;line-height:1.25;min-height:22px;white-space:nowrap}
+  #raccoonAccounts .acct-chip-row{display:flex!important;flex-wrap:wrap;justify-content:center;gap:3px 4px}
+  #raccoonAccounts .acct-chip-row > .note-chip,
+  #raccoonAccounts .acct-chip-row > .badge{height:20px;line-height:16px;padding:1px 5px!important;font-size:10px!important;box-sizing:border-box}
+  #raccoonAccounts .acct-chip-row .acct-deny-chip.has{grid-column:auto}
+  #raccoonAccounts .acct-reserve-input{width:44px!important;padding:2px 3px!important}
+  #raccoonAccounts .mini-select{padding:2px 2px;width:100%;font-size:11px}
+  #raccoonAccounts .slot-select{max-width:100%;width:100%;padding:3px 4px;font-size:11px}
+  #raccoonAccounts td[data-label="账号"]{overflow-wrap:anywhere}
+  #raccoonAccounts td[data-label="账号"] .acct-name-row{justify-content:flex-start}
+  #raccoonAccounts td[data-label="账号"] .acct-name b{white-space:nowrap}
+  #raccoonAccounts td[data-label="账号"] .mono{font-size:10.5px!important;line-height:1.35}
+  #raccoonAccounts .credit-main b{font-size:12px}
+  #raccoonAccounts .credit-total{font-size:10px}
+  #raccoonAccounts .credit-stack{white-space:nowrap}
+  #raccoonAccounts .acct-usage-sub{font-size:10px}
+  #raccoonAccounts td[data-label="状态"] .badge{font-size:10px;padding:1px 5px;white-space:nowrap}
+}
+</style>
 </head>
 <body>
 <header>
@@ -15466,13 +15541,17 @@ function renderCodeartsAccounts(r){
   const box = document.getElementById("codeartsAccounts");
   const count = document.getElementById("codeartsAcctCount");
   const accounts = r.accounts || [];
-  if(count) count.textContent = accounts.length ? (" · " + accounts.length) : "";
+  const enabledCount = accounts.filter(function(a){ return !a.disabled; }).length;
+  if(count) count.textContent = accounts.length ? ("（共 " + accounts.length + " 个，启用 " + enabledCount + " 个）") : "";
   if(!box) return;
   if(!accounts.length){
     box.innerHTML = '<div style="padding:24px;text-align:center;color:var(--dim)">还没有 CodeArts 账号。点「+ 添加账号 (OAuth)」开始。</div>';
     return;
   }
-  let html = '<div class="table-wrap"><table><thead><tr>'
+  let html = '<div class="table-wrap"><table class="codearts-table"><colgroup>'
+    + '<col class="cc-account"><col class="cc-status"><col class="cc-token"><col class="cc-egress">'
+    + '<col class="cc-credits"><col class="cc-conc"><col class="cc-checkin"><col class="cc-actions">'
+    + '</colgroup><thead><tr>'
     + '<th>账号</th><th>状态</th><th>Token</th><th>出口</th><th>积分</th><th>并发</th><th>签到</th><th>操作</th>'
     + '</tr></thead><tbody>';
   accounts.forEach(function(a){
@@ -15480,13 +15559,17 @@ function renderCodeartsAccounts(r){
     const uidSafe = esc(String(a.uid || "").replace(/[^\w.@-]/g, ""));
     const name = escapeHtml(a.nickname || a.user_name || a.uid || "");
     const note = a.note
-      ? '<div style="font-size:11px;color:var(--dim)">' + escapeHtml(a.note) + '</div>'
+      ? '<div style="font-size:10.5px;color:var(--dim);line-height:1.4">备注：' + escapeHtml(a.note) + '</div>'
       : '';
     let status = '<span class="badge ok mini">正常</span>';
     if(a.disabled) status = '<span class="badge bad mini">已停用</span>';
     else if(a.needs_relogin) status = '<span class="badge bad mini">需重新登录</span>';
     else if(a.cooling) status = '<span class="badge warn mini">冷却中</span>';
-    const token = escapeHtml((a.token_remaining || "—") + (a.expires_at ? " · " + a.expires_at : ""));
+    const expRaw = a.expires_at ? String(a.expires_at).replace("T", " ") : "";
+    const expShort = expRaw ? expRaw.slice(5, 16) : "";
+    const token = '<div class="token-cell"><b>' + escapeHtml(a.token_remaining || "—") + '</b>'
+      + (expShort ? '<span class="mono token-date" title="' + escapeHtml(expRaw) + '">' + escapeHtml(expShort) + '</span>' : '')
+      + '</div>';
     const credits = (a.credits && a.credits.remain != null)
       ? (fmtCredits(a.credits.remain)
          + ((a.credits.used || a.credits.expiring)
@@ -15498,30 +15581,37 @@ function renderCodeartsAccounts(r){
     const conc = (a.active_concurrent != null ? a.active_concurrent : 0)
       + "/" + (a.max_concurrent != null ? a.max_concurrent : "—")
       + (a.rpm_1m > 0 ? '<div style="font-size:11px;color:var(--dim)">1m: ' + a.rpm_1m + '次</div>' : '');
-    let checkin = "—";
-    if(a.checkin && a.checkin.ok) checkin = "已签到";
-    else if(a.checkin && a.checkin.message) checkin = escapeHtml(a.checkin.message);
-    const actions = [];
+    let checkin = '<span style="color:var(--dim)">—</span>';
+    if(a.checkin && a.checkin.ok) checkin = '<span class="badge ok mini">已签到</span>';
+    else if(a.checkin && a.checkin.message) checkin = '<span style="font-size:10px;color:var(--dim);white-space:normal;word-break:break-all" title="' + escapeHtml(a.checkin.message) + '">' + escapeHtml(a.checkin.message) + '</span>';
+    const row1 = [];
     if(a.disabled){
-      actions.push('<button class="sec mini" onclick="codeartsAccountAction(\'enable\',\'' + uidSafe + '\')">启用</button>');
+      row1.push('<button class="sec mini" onclick="codeartsAccountAction(\'enable\',\'' + uidSafe + '\')">启用</button>');
     }else{
-      actions.push('<button class="sec mini" onclick="codeartsAccountAction(\'disable\',\'' + uidSafe + '\')">停用</button>');
+      row1.push('<button class="sec mini" onclick="codeartsAccountAction(\'disable\',\'' + uidSafe + '\')">停用</button>');
     }
-    actions.push('<button class="sec mini" onclick="codeartsRelogin(\'' + uidSafe + '\')">重新登录</button>');
-    actions.push('<button class="sec mini" onclick="codeartsAccountAction(\'clear-cooldown\',\'' + uidSafe + '\')">清冷却</button>');
-    actions.push('<button class="sec mini" onclick="codeartsAccountAction(\'test\',\'' + uidSafe + '\')">测试</button>');
-    actions.push('<button class="sec mini" onclick="codeartsCreditsDetail(\'' + uidSafe + '\')">明细积分</button>');
-    actions.push('<button class="sec mini" onclick="codeartsAccountAction(\'tasks\',\'' + uidSafe + '\',' + (!a.tasks_enabled) + ')">' + (a.tasks_enabled ? '停任务' : '开任务') + '</button>');
-    actions.push('<button class="sec mini" onclick="codeartsEditNote(\'' + uidSafe + '\')">备注</button>');
-    actions.push('<button class="sec mini" onclick="codeartsAccountAction(\'checkin\',\'' + uidSafe + '\')">签到</button>');
-    actions.push('<button class="sec mini" onclick="codeartsAccountAction(\'delete\',\'' + uidSafe + '\')">删除</button>');
-    html += '<tr><td><b>' + name + '</b>' + note + '<div class="mono" style="color:var(--dim);font-size:11px">' + uid + '</div></td>'
-      + '<td>' + status + (a.reason ? '<div style="font-size:11px;color:var(--dim)">' + escapeHtml(a.reason) + '</div>' : '') + '</td>'
-      + '<td class="mono" style="font-size:11px">' + token + '</td>'
-      + '<td>' + codeartsSlotSelectHtml(a) + '</td>'
-      + '<td>' + credits + '</td>'
-      + '<td>' + conc + '</td><td>' + checkin + '</td>'
-      + '<td style="white-space:nowrap">' + actions.join(" ") + '</td></tr>';
+    row1.push('<button class="sec mini" onclick="codeartsAccountAction(\'test\',\'' + uidSafe + '\')">测试</button>');
+    row1.push('<button class="sec mini" onclick="codeartsRelogin(\'' + uidSafe + '\')">重新登录</button>');
+    row1.push('<button class="sec mini" onclick="codeartsAccountAction(\'clear-cooldown\',\'' + uidSafe + '\')">清冷却</button>');
+    row1.push('<button class="sec mini" onclick="codeartsAccountAction(\'checkin\',\'' + uidSafe + '\')">签到</button>');
+    const row2 = [
+      '<button class="sec mini" onclick="codeartsCreditsDetail(\'' + uidSafe + '\')">明细积分</button>',
+      '<button class="sec mini" onclick="codeartsAccountAction(\'tasks\',\'' + uidSafe + '\',' + (!a.tasks_enabled) + ')">' + (a.tasks_enabled ? '停任务' : '开任务') + '</button>',
+      '<button class="sec mini" onclick="codeartsEditNote(\'' + uidSafe + '\')">备注</button>',
+      '<button class="sec mini" onclick="codeartsAccountAction(\'delete\',\'' + uidSafe + '\')">删除</button>',
+    ];
+    const actionsHtml = '<div class="acct-actions-col"><div class="acct-actions-row">' + row1.join("")
+      + '</div><div class="acct-actions-row">' + row2.join("") + '</div></div>';
+    const uidHtml = uid.length > 24 ? (uid.slice(0, 16) + '<wbr>' + uid.slice(16)) : uid;
+    html += '<tr><td class="cc-account"><b class="cc-name" title="' + name + '">' + name + '</b>' + note
+      + '<div class="mono" style="color:var(--dim);font-size:10.5px;line-height:1.3" title="' + uid + '">' + uidHtml + '</div></td>'
+      + '<td style="text-align:center">' + status + (a.reason ? '<div style="font-size:10px;color:var(--dim)">' + escapeHtml(a.reason) + '</div>' : '') + '</td>'
+      + '<td class="cc-token">' + token + '</td>'
+      + '<td style="text-align:center">' + codeartsSlotSelectHtml(a) + '</td>'
+      + '<td style="text-align:center">' + credits + '</td>'
+      + '<td style="text-align:center;white-space:nowrap">' + conc + '</td>'
+      + '<td class="cc-checkin" style="text-align:center">' + checkin + '</td>'
+      + '<td class="cc-actions">' + actionsHtml + '</td></tr>';
   });
   html += '</tbody></table></div>';
   box.innerHTML = html;
@@ -16277,7 +16367,10 @@ function raccoonAccountRowHtml(a){
     status += ' <span class="badge warn mini" title="模型级 429 冷却: ' + escapeHtml(mcTip) + '">模型冷却(' + mcKeys.length + ')</span>';
   }
   if(a.session_capped) status += ' <span class="badge warn mini" title="IAM 30天会话上限">会话到顶</span>';
-  const token = escapeHtml((a.token_remaining || "—") + (a.expires_at ? " · " + a.expires_at : ""));
+  const expRaw = a.expires_at ? String(a.expires_at).replace("T", " ") : "";
+  const expShort = expRaw ? expRaw.slice(5, 16) : "";
+  const token = escapeHtml(a.token_remaining || "—")
+    + (expShort ? '<div class="mono" style="font-size:10px;color:var(--dim);line-height:1.3" title="' + escapeHtml(expRaw) + '">' + escapeHtml(expShort) + '</div>' : "");
   const devLine = a.device_bound === "bound"
     ? '<div style="font-size:11px;color:var(--accent2)">可信设备已绑定</div>'
     : (a.device_bound === "unbound"
@@ -16473,8 +16566,11 @@ function renderRaccoonAccounts(r){
   if(RACCOON_PAGE > RACCOON_TOTAL_PAGES) RACCOON_PAGE = RACCOON_TOTAL_PAGES;
   if(RACCOON_PAGE < 1) RACCOON_PAGE = 1;
   const tableHtml = function(body){
-    return '<div class="table-wrap"><table id="raccoonAccountsTable" class="data-cards account-cards"><thead><tr>'
-      + '<th class="acct-check" style="text-align:center;width:32px"><input type="checkbox" id="raccoonSelAll" onchange="toggleRaccoonSelAll(this)" title="全选 / 取消全选当前列表"></th>'
+    return '<div class="table-wrap"><table id="raccoonAccountsTable" class="data-cards account-cards"><colgroup>'
+      + '<col class="rc-check"><col class="rc-name"><col class="rc-tags"><col class="rc-status"><col class="rc-activity">'
+      + '<col class="rc-egress"><col class="rc-weight"><col class="rc-reserve"><col class="rc-credits"><col class="rc-usage"><col class="rc-actions">'
+      + '</colgroup><thead><tr>'
+      + '<th class="acct-check" style="text-align:center"><input type="checkbox" id="raccoonSelAll" onchange="toggleRaccoonSelAll(this)" title="全选 / 取消全选当前列表"></th>'
       + '<th>账号</th>'
       + '<th style="text-align:center">标签</th>'
       + '<th style="text-align:center">状态</th>'
