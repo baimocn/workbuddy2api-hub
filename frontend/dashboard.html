@@ -15699,7 +15699,8 @@ function renderCodeartsAccounts(r){
   let html = '<div class="table-wrap"><table class="codearts-table"><colgroup>'
     + '<col class="cc-account"><col class="cc-status"><col class="cc-token"><col class="cc-egress">'
     + '<col class="cc-credits"><col class="cc-conc"><col class="cc-checkin"><col class="cc-actions">'
-    + '</colgroup><thead><tr>'
+    + '</colgroup>'
+    + '<thead><tr>'
     + '<th>账号</th><th>状态</th><th>Token</th><th>出口</th><th>积分</th><th>并发</th><th>签到</th><th>操作</th>'
     + '</tr></thead><tbody>';
   accounts.forEach(function(a){
@@ -16717,7 +16718,8 @@ function renderRaccoonAccounts(r){
     return '<div class="table-wrap"><table id="raccoonAccountsTable" class="data-cards account-cards"><colgroup>'
       + '<col class="rc-check"><col class="rc-name"><col class="rc-tags"><col class="rc-status"><col class="rc-activity">'
       + '<col class="rc-egress"><col class="rc-weight"><col class="rc-reserve"><col class="rc-credits"><col class="rc-usage"><col class="rc-actions">'
-      + '</colgroup><thead><tr>'
+      + '</colgroup>'
+      + '<thead><tr>'
       + '<th class="acct-check" style="text-align:center"><input type="checkbox" id="raccoonSelAll" onchange="toggleRaccoonSelAll(this)" title="全选 / 取消全选当前列表"></th>'
       + '<th>账号</th>'
       + '<th style="text-align:center">标签</th>'
