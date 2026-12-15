@@ -22,9 +22,9 @@ func (d *deepEngine) catalog(w http.ResponseWriter, r *http.Request) {
 	if realm == "" {
 		realm = r.URL.Query().Get("realm")
 	}
-	if realm == "" {
-		realm = p.Default
-	}
+	// PATCHED-BY-OPS (2026-12-15): 不指定 realm 且 Key 未绑出口时，不再退回
+	// 默认出口——让 /v1/models 汇总所有出口的模型（多出口共存）。dispatch.Catalog
+	// 对 realm=="" 遍历全部账号；绑定了出口的 Key 仍由 k.Realm 覆盖。
 	cfg := p.Config
 	cfg.Accounts = nil
 	for _, a := range p.Accounts {

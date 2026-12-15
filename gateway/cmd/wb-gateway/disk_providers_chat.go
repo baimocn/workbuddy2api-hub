@@ -194,7 +194,9 @@ func diskThirdPartyRows(dir, realm string, cfg diskFields, slots map[string]stri
 			// A positive glob cannot express a denied subset. The autonomy
 			// filter also discards wildcard grants when any denial is present.
 			if c.hidden && len(stamp.denied) == 0 {
-				a.Models = append(a.Models, "sn-?*")
+				// PATCHED-BY-OPS (2026-12-15): 小浣熊目录里的模型除默认款外还有
+				// 一批 raccoon-xxxxxx，全部放行才能和 cn/codearts 模型共存。
+				a.Models = append(a.Models, "raccoon-*", "sn-?*")
 			}
 		}
 		if len(a.Models) > 0 {

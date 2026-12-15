@@ -86,7 +86,7 @@ func TestDiskProvidersAuthority(t *testing.T) {
 		!slices.Contains(ca.Models, "GLM-5.2") || slices.Contains(ca.Models, "glm-5.3-flash") {
 		t.Fatal("CodeArts policy")
 	}
-	if rc.URL != "http://127.0.0.1:1/llm/chat/completions" || rc.Headers["Authorization"] != "Bearer fixture-rc" || rc.Headers["x-client-version"] != "v2.3.4" || !slices.Equal(rc.Models, []string{"raccoon-8c4485", "sn-?*"}) {
+	if rc.URL != "http://127.0.0.1:1/llm/chat/completions" || rc.Headers["Authorization"] != "Bearer fixture-rc" || rc.Headers["x-client-version"] != "v2.3.4" || !slices.Equal(rc.Models, []string{"raccoon-8c4485", "raccoon-*", "sn-?*"}) {
 		t.Fatal("Raccoon policy")
 	}
 	if ua := rc.Headers["User-Agent"]; ua == "" || strings.Contains(strings.ToLower(ua), "workbuddy2api") || !strings.Contains(ua, "Electron/") {

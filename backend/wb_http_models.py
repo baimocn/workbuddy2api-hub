@@ -15,6 +15,58 @@ def initialize(runtime):
 
 
 
+def _all_models_payload():
+    """无 ?realm / 未绑 key 时的合并目录：cn/codearts/raccoon 模型共存。"""
+    merged = []
+    seen = set()
+
+    def add(items, realm):
+        for item in items or []:
+            if not isinstance(item, dict):
+                continue
+            mid = str(item.get("id") or "").strip()
+            if not mid or mid.lower() in seen:
+                continue
+            seen.add(mid.lower())
+            row = dict(item)
+            row["realm"] = realm
+            merged.append(row)
+
+    try:
+        entries = app.fetch_models(realm="cn")
+        cn_data = [app.model_entry(mid, meta, "cn") for mid, meta in entries]
+        try:
+            exposed = (wb_settings.load(app.ACCOUNTS_DIR) or {}).get("exposed_models") or {}
+            allow = exposed.get("cn")
+            if isinstance(allow, list) and allow:
+                allowed = {str(x).lower() for x in allow}
+                cn_data = [m for m in cn_data
+                           if str(m.get("id", "")).lower() in allowed]
+        except Exception:
+            pass
+        add(cn_data, "cn")
+    except Exception:
+        pass
+    try:
+        cfg = wb_codearts.load_config(app.ACCOUNTS_DIR)
+        if wb_codearts.configured_config(cfg):
+            add(wb_codearts.model_entries(cfg), "codearts")
+    except Exception:
+        pass
+    try:
+        cfg = wb_raccoon.load_config(app.ACCOUNTS_DIR)
+        if wb_raccoon.configured_config(cfg):
+            add(wb_raccoon.model_entries(cfg), "raccoon")
+    except Exception:
+        pass
+    return {
+        "object": "list",
+        "data": merged,
+        "realm": "all",
+        "catalog": {"source": "all"},
+    }
+
+
 class ModelRoutes:
     def _get_codearts_models(self):
         """CodeArts 出口的模型目录：实时拉 codearts2api，失败回退缓存。"""
@@ -73,7 +125,14 @@ class ModelRoutes:
     def _get_v1_models(self):
         if not self._authorized():
             return
-        req_realm = self._request_realm() or app.CURRENT_REALM
+        requested = self._request_realm()
+        pinned = getattr(getattr(app, "_PINNED", None), "account", None)
+        if requested in (None, "all") and pinned is None:
+            return self._json(200, _all_models_payload())
+        if requested == "all":
+            req_realm = app.CURRENT_REALM
+        else:
+            req_realm = requested or app.CURRENT_REALM
         if req_realm == "codearts":
             return self._get_codearts_models()
         if req_realm == "raccoon":

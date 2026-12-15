@@ -11310,6 +11310,7 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
       </div>
       <div class="next-page-intro-actions">
         <div class="next-realm-switch" id="nextGatewayRealmSwitch" role="group" aria-label="版本视图">
+          <button type="button" data-realm="all" onclick="switchViewRealm('all')" aria-pressed="false">全部</button>
           <button type="button" data-realm="intl" onclick="switchViewRealm('intl')" aria-pressed="false">国际版</button>
           <button type="button" data-realm="cn" onclick="switchViewRealm('cn')" aria-pressed="false">国内版</button>
           <button type="button" data-realm="codearts" id="nextGatewayRealmCodearts" onclick="switchViewRealm('codearts')" aria-pressed="false" hidden style="display:none">CodeArts</button>
@@ -11376,6 +11377,7 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
       <div class="tw-page-desc">管理账号池：添加/导入/导出、启用停用、凭证与积分刷新与代理出口绑定。</div>
     </div>
     <div class="next-realm-switch" id="nextAccountsRealmSwitch" role="group" aria-label="版本视图">
+      <button type="button" data-realm="all" onclick="switchViewRealm('all')" aria-pressed="false">全部</button>
       <button type="button" data-realm="intl" onclick="switchViewRealm('intl')" aria-pressed="false">国际版</button>
       <button type="button" data-realm="cn" onclick="switchViewRealm('cn')" aria-pressed="false">国内版</button>
       <button type="button" data-realm="codearts" id="nextAccountsRealmCodearts" onclick="switchViewRealm('codearts')" aria-pressed="false" hidden style="display:none">CodeArts</button>
@@ -15061,6 +15063,7 @@ function updateUI(){
   const isCnView = (window.VIEW_REALM === "cn");
   const isCodeartsView = (window.VIEW_REALM === "codearts");
   const isRaccoonView = (window.VIEW_REALM === "raccoon");
+  const isAllView = (window.VIEW_REALM === "all");
   const isExternalView = isCodeartsView || isRaccoonView;
   const caEnabled = (window.REALM_OPTIONS || []).includes("codearts");
   const racEnabled = (window.REALM_OPTIONS || []).includes("raccoon");
@@ -15116,7 +15119,7 @@ function updateUI(){
     if(!switchEl || typeof switchEl.querySelectorAll !== "function") return;
     switchEl.querySelectorAll("[data-realm]").forEach(function(btn){
       const r = btn.getAttribute("data-realm");
-      const active = (r === "intl" && isIntlView) || (r === "cn" && isCnView) || (r === "codearts" && isCodeartsView) || (r === "raccoon" && isRaccoonView);
+      const active = (r === "all" && isAllView) || (r === "intl" && isIntlView) || (r === "cn" && isCnView) || (r === "codearts" && isCodeartsView) || (r === "raccoon" && isRaccoonView);
       btn.classList.toggle("active", active);
       btn.setAttribute("aria-pressed", active ? "true" : "false");
       if(r === "codearts"){
@@ -15133,8 +15136,9 @@ function updateUI(){
   // 区块标题上的出口标签：这几个区块的内容都按当前视图区域取（账号、禁用汇总、
   // 最近请求、模型清单），标出来免得把国际版的数字看成全局的。用 <em> 承载：
   // 侧栏导航由 h2 生成时会剥掉 <em>，所以标签不会串进导航项。
-  const sectionRealm = isIntlView ? "（国际版）"
-    : (isCnView ? "（国内版）" : (isCodeartsView ? "（CodeArts）" : "（小浣熊）"));
+  const sectionRealm = isAllView ? "（全部出口）"
+    : (isIntlView ? "（国际版）"
+    : (isCnView ? "（国内版）" : (isCodeartsView ? "（CodeArts）" : "（小浣熊）")));
   ["disabledRealmTag", "recentRealmTag", "modelsRealmTag"].forEach(function(id){
     const el = document.getElementById(id);
     if(el) el.textContent = sectionRealm;
@@ -15325,15 +15329,15 @@ function updateUI(){
     if(el) el.style.display = isExternalView ? "none" : "";
   });
   const caSection = document.getElementById("codeartsAccountsSection");
-  if(caSection) caSection.style.display = isCodeartsView ? "" : "none";
+  if(caSection) caSection.style.display = (isCodeartsView || isAllView) ? "" : "none";
   const caSummary = document.getElementById("codeartsSummary");
-  if(caSummary) caSummary.style.display = isCodeartsView ? "" : "none";
+  if(caSummary) caSummary.style.display = (isCodeartsView || isAllView) ? "" : "none";
   const racSection = document.getElementById("raccoonAccountsSection");
-  if(racSection) racSection.style.display = isRaccoonView ? "" : "none";
+  if(racSection) racSection.style.display = (isRaccoonView || isAllView) ? "" : "none";
   const racDisabled = document.getElementById("raccoonDisabledSection");
-  if(racDisabled) racDisabled.style.display = isRaccoonView ? "" : "none";
+  if(racDisabled) racDisabled.style.display = (isRaccoonView || isAllView) ? "" : "none";
   const racSummary = document.getElementById("raccoonSummary");
-  if(racSummary) racSummary.style.display = isRaccoonView ? "" : "none";
+  if(racSummary) racSummary.style.display = (isRaccoonView || isAllView) ? "" : "none";
   const wbCards = document.getElementById("cards");
   if(wbCards) wbCards.style.display = isExternalView ? "none" : "";
   const wbSched = document.getElementById("schedulerBar");
@@ -15358,7 +15362,8 @@ async function switchViewRealm(r){
   RECENT_PAGE = 1;
   window.updateUI();
   if(r === "all"){
-    await Promise.all([loadModels(), loadAnalytics(), refresh()]);
+    await Promise.all([loadModels(), loadAnalytics(), refresh(),
+                       loadCodeartsOverview(true), loadRaccoonOverview(true)]);
     return;
   }
   // 智能体页的模型目录跟着视图走（见 agentRequestRealm）：换了版本就把下拉框
@@ -17841,6 +17846,15 @@ function renderModelsSourceLine(meta){
   const isApi = (meta.source === 'remote' || meta.source === 'endpoint');
   const at = fmtCatalogStamp(meta.fetched_at);
   el.title = tip;
+  if(meta.source === 'all'){
+    el.style.cssText = CATALOG_BANNER_BASE
+      + 'background:var(--accent2-soft);border:1px solid rgba(94,140,79,.28);color:var(--accent2)';
+    el.title = '合并自当前已启用出口的模型目录：国内版（cn）+ 华为云（CodeArts）+ 小浣熊（Raccoon），按模型 ID 去重。';
+    el.innerHTML = '<b>✓ 全部出口合并模型目录</b>'
+      + '<span style="color:var(--dim)">当前共 ' + (Array.isArray(window.MODELS_DATA) ? window.MODELS_DATA.length : 0)
+      + ' 个模型 · 调用时按模型名自动分流到对应出口</span>';
+    return;
+  }
   if(meta.source === 'codearts'){
     el.style.cssText = CATALOG_BANNER_BASE
       + 'background:var(--accent2-soft);border:1px solid rgba(94,140,79,.28);color:var(--accent2)';
@@ -18186,11 +18200,15 @@ function renderAvailableModels(){
     //    isModelPicked() 一律返回 true——默认全部勾选，首屏不必等 GET 回来。
     const picked = isModelPicked(m.id);
     const expanded = expandedCatalogModels.has((window.VIEW_REALM || 'intl') + '/' + m.id);
+    const realmTagMap = {cn: '国内', codearts: 'CodeArts', raccoon: '小浣熊', intl: '国际'};
+    const realmBadge = (window.VIEW_REALM === 'all' && m.realm)
+      ? ' <span class="badge mini" style="font-size:10px;font-weight:600">' + esc(realmTagMap[m.realm] || m.realm) + '</span>'
+      : '';
     return '<tr class="catalog-model-row' + (expanded ? ' model-expanded' : '') + '">'
       + '<td style="text-align:left" class="mono model-id-cell" data-label="模型 ID" title="' + esc(m.id) + '">'
       + '<label><input type="checkbox" class="model-pick" data-model-id="' + esc(m.id) + '"'
       + (picked ? ' checked' : '')
-      + ' title="勾选后该模型才会写入 DSH 等客户端的一键配置"><b>' + esc(m.id) + '</b></label>'
+      + ' title="勾选后该模型才会写入 DSH 等客户端的一键配置"><b>' + esc(m.id) + '</b></label>' + realmBadge
       + '<button type="button" class="sec mini catalog-model-details" data-model="' + esc(m.id) + '"'
       + ' aria-expanded="' + expanded + '" aria-label="详情" data-label="详情" onclick="toggleCatalogModelDetails(this)"></button></td>'
       + nameCell
