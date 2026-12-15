@@ -112,6 +112,11 @@ func (g *gateway) deepProvider(w http.ResponseWriter, r *http.Request, account d
 		providerHeaders(req.Header, realm, account.UID, payload, body)
 	}
 	req.Header.Set("Accept-Encoding", "identity")
+	if realm == "raccoon" {
+		// xiaohuanxiong.com ingress drops idle keep-alive connections after ~10s;
+		// reusing a stale connection hangs POST requests until headerTimeout (504).
+		req.Close = true
+	}
 	timer := time.AfterFunc(60*time.Second, func() { cancel(errHeader) })
 	res, err := g.upstream.RoundTrip(g.trace(req))
 	timer.Stop()
