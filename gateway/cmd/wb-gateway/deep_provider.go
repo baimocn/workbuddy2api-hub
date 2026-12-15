@@ -112,7 +112,23 @@ func (g *gateway) deepProvider(w http.ResponseWriter, r *http.Request, account d
 		providerHeaders(req.Header, realm, account.UID, payload, body)
 	}
 	req.Header.Set("Accept-Encoding", "identity")
-	timer := time.AfterFunc(60*time.Second, func() { cancel(errHeader) })
+	headerTimeout := time.Duration(defaultHeaderTimeoutSeconds) * time.Second
+	idleTimeout := time.Duration(defaultIdleTimeoutSeconds) * time.Second
+	bodyTimeout := time.Duration(defaultBodyTimeoutSeconds) * time.Second
+	if g.deep != nil {
+		if policy := g.deep.policy.Load(); policy != nil {
+			if policy.Upstream.HeaderSeconds > 0 {
+				headerTimeout = time.Duration(policy.Upstream.HeaderSeconds * float64(time.Second))
+			}
+			if policy.Upstream.IdleSeconds > 0 {
+				idleTimeout = time.Duration(policy.Upstream.IdleSeconds * float64(time.Second))
+			}
+			if policy.Upstream.BodySeconds > 0 {
+				bodyTimeout = time.Duration(policy.Upstream.BodySeconds * float64(time.Second))
+			}
+		}
+	}
+	timer := time.AfterFunc(headerTimeout, func() { cancel(errHeader) })
 	res, err := g.upstream.RoundTrip(g.trace(req))
 	timer.Stop()
 	if err != nil {
@@ -137,9 +153,9 @@ func (g *gateway) deepProvider(w http.ResponseWriter, r *http.Request, account d
 		}
 		return nil, status, errors.New("provider rejected request")
 	}
-	var src io.Reader = idleReader{res.Body, 180 * time.Second, cancel}
+	var src io.Reader = idleReader{res.Body, idleTimeout, cancel}
 	if !stream {
-		deadline := time.AfterFunc(180*time.Second, func() { cancel(errBody) })
+		deadline := time.AfterFunc(bodyTimeout, func() { cancel(errBody) })
 		defer deadline.Stop()
 		src = io.LimitReader(src, 32<<20)
 	}
