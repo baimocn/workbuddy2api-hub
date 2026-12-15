@@ -18,7 +18,11 @@ package main
 //
 // Rule 3 only fills in a realm, it never overrides 1 or 2.
 
-import "workbuddy2api-hub/wb-gateway/internal/dispatch"
+import (
+	"strings"
+
+	"workbuddy2api-hub/wb-gateway/internal/dispatch"
+)
 
 // autoRouteRealm returns the realm implied by a model name, or "" when the
 // name does not disambiguate.
@@ -32,13 +36,18 @@ func autoRouteRealm(model string, exposed map[string][]string, accounts []dispat
 	if name == "" {
 		return ""
 	}
+	// PATCHED-BY-OPS (2026-12-15): 小浣熊（第四出口）的模型名有固定前缀。
+	// cn/codearts 路由表里不含这些名字，若不先认出来会被 defaultRealm 送到 cn。
+	if isRaccoonModel(name) {
+		return "raccoon"
+	}
 	// PATCHED-BY-OPS (2026-12-15): 白名单优先（照搬 2.2.7 local_auto_route）。
 	// settings.json 的 exposed_models 是出口级勾选：某个模型只在一个出口
 	// 勾选过，就去那个出口——这是最硬的证据。没有这条时，像 GLM-5.2 这种
 	// cn 静态表里也有、但 WorkBuddy 实际会 11102 拒绝的模型会被错误分流到 cn。
 	if len(exposed) > 0 {
 		var marked, unmarked []string
-		for _, realm := range []string{"cn", "codearts"} {
+		for _, realm := range []string{"cn", "codearts", "raccoon"} {
 			list, ok := exposed[realm]
 			if !ok {
 				continue
@@ -71,6 +80,11 @@ func autoRouteRealm(model string, exposed map[string][]string, accounts []dispat
 // isCNOnlyModel reports the free WorkBuddy models. These are hardcoded because
 // they are the entire point of the rule: they cost 0 credits on cn and are
 // absent (or billed) elsewhere.
+func isRaccoonModel(name string) bool {
+	return name == "raccoon-8c4485" || strings.HasPrefix(name, "raccoon-") ||
+		strings.HasPrefix(name, "sn-")
+}
+
 func isCNOnlyModel(name string) bool {
 	switch name {
 	case "hy4flash-free", "hy4free", "hy3", "hy4-preview-f":
