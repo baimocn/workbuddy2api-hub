@@ -2391,6 +2391,24 @@ def _ensure_token(acct, force=False, failed_token=None):
     换新。刷新本身仍受 _refresh_lock 串行化，避免一次性 refresh_token 被
     并发消费；传入 failed_token 时，若并发请求已经换到新凭证则直接复用。
     """
+    # PATCHED-BY-OPS (2026-12-15): 3008 的 Python 管理面板（WB_GO_PARENT=1）
+    # 与 3010 保活进程共享 accounts/codearts。3010 是唯一刷新者；3008 内存里
+    # 的凭证会过期，若它拿旧 refresh_token 去刷新会被上游判“已使用”，并把
+    # 全池写成 needs_relogin。这里先从磁盘重载 3010 刚写入的新凭证，且在
+    # Go 管理子进程里绝不调用 refresh_token_for。
+    if os.environ.get("WB_GO_PARENT") == "1":
+        try:
+            for _doc in load_auths(acct.pool.accounts_dir):
+                if _doc.get("user_id") == acct.uid:
+                    _path = _doc.pop("_path", None)
+                    if _doc.get("cloud_dragon_token"):
+                        acct.auth.update(_doc)
+                        if _path:
+                            acct.auth["_path"] = _path
+                    break
+        except Exception:
+            pass
+        return
     if not force and not acct.expiring_soon() and not acct.expired():
         return
     # refresh_token 是一次性的：同一账号并发刷新会让后一个请求拿到已消费的
