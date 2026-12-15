@@ -10709,17 +10709,22 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
   #codeartsAccounts table.codearts-table th,
   #codeartsAccounts table.codearts-table td{padding:8px 6px!important;vertical-align:middle!important}
   #codeartsAccounts table.codearts-table th{text-align:center}
-  #codeartsAccounts table.codearts-table th:first-child{text-align:left}
+  #codeartsAccounts table.codearts-table th:nth-child(2){text-align:left}
   #codeartsAccounts table.codearts-table th:last-child,
   #codeartsAccounts table.codearts-table td.cc-actions{padding:6px 3px!important;white-space:normal!important}
-  #codeartsAccounts table.codearts-table col.cc-account{width:178px}
-  #codeartsAccounts table.codearts-table col.cc-status{width:74px}
+  #codeartsAccounts table.codearts-table col.cc-check{width:30px}
+  #codeartsAccounts table.codearts-table col.cc-account{width:162px}
+  #codeartsAccounts table.codearts-table col.cc-status{width:76px}
   #codeartsAccounts table.codearts-table col.cc-token{width:98px}
-  #codeartsAccounts table.codearts-table col.cc-egress{width:118px}
-  #codeartsAccounts table.codearts-table col.cc-credits{width:100px}
-  #codeartsAccounts table.codearts-table col.cc-conc{width:46px}
-  #codeartsAccounts table.codearts-table col.cc-checkin{width:58px}
-  #codeartsAccounts table.codearts-table col.cc-actions{width:234px}
+  #codeartsAccounts table.codearts-table col.cc-egress{width:112px}
+  #codeartsAccounts table.codearts-table col.cc-credits{width:96px}
+  #codeartsAccounts table.codearts-table col.cc-conc{width:44px}
+  #codeartsAccounts table.codearts-table col.cc-checkin{width:56px}
+  #codeartsAccounts table.codearts-table col.cc-actions{width:236px}
+  #codeartsAccounts .acct-check{padding-left:2px!important;padding-right:2px!important}
+  #codeartsAccounts .acct-check input[type=checkbox]{width:16px;height:16px;vertical-align:middle;cursor:pointer}
+  #codeartsAccounts .cc-reason{font-size:10px;color:var(--dim);line-height:1.25;word-break:break-all;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   #codeartsAccounts .acct-actions-col{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center}
   #codeartsAccounts .acct-actions-row{display:flex;gap:3px;justify-content:center;flex-wrap:nowrap}
   #codeartsAccounts .acct-actions-row button{padding:2px 5px;font-size:10.5px;line-height:1.25;min-height:22px;white-space:nowrap}
@@ -11546,12 +11551,38 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
       <h2 style="margin:0">CodeArts 账号<em id="codeartsAcctCount"></em></h2>
       <div class="legend" style="margin:0">账号、token 续期、模型发现、冷却与签到都由本进程直接完成。</div>
     </div>
+    <div class="console-filterbar acct-filterbar" aria-label="CodeArts 账号筛选">
+      <input id="codeartsSearchFilter" class="console-search" type="search" placeholder="搜索昵称、备注或 UID" aria-label="搜索 CodeArts 账号"
+             oninput="CODEARTS_FILTERS.query=this.value;clearCodeartsSelection();renderCodeartsAccounts(window.CODEARTS_OVERVIEW)">
+      <select id="codeartsStatusFilter" aria-label="账号状态"
+              onchange="CODEARTS_FILTERS.status=this.value;clearCodeartsSelection();renderCodeartsAccounts(window.CODEARTS_OVERVIEW)">
+        <option value="all">全部状态</option>
+        <option value="healthy">正常</option>
+        <option value="cooling">冷却中</option>
+        <option value="disabled">已停用</option>
+        <option value="relogin">需重新登录</option>
+        <option value="attention">需关注</option>
+      </select>
+      <span class="console-filter-count" id="codeartsFilterCount">全部账号</span>
+      <button type="button" class="sec mini" onclick="clearCodeartsFilters()">清除筛选</button>
+    </div>
     <div class="toolbar">
-      <button onclick="openCodeartsOauthModal()">+ 添加账号 (OAuth)</button>
-      <button class="sec" onclick="codeartsCheckinAll(this)">全员签到</button>
-      <button class="sec" onclick="refreshCodeartsCredits(this)">刷新积分</button>
-      <button class="sec" onclick="codeartsKeepalive(this)">保活</button>
-      <button class="sec" onclick="loadCodeartsOverview(true)">刷新</button>
+      <div class="tb-group">
+        <button onclick="openCodeartsOauthModal()">+ 添加账号 (OAuth)</button>
+      </div>
+      <div class="tb-group">
+        <button class="sec" onclick="codeartsCheckinAll(this)">全员签到</button>
+        <button class="sec" onclick="refreshCodeartsCredits(this)">刷新积分</button>
+        <button class="sec" onclick="codeartsKeepalive(this)">保活</button>
+        <button class="sec" onclick="loadCodeartsOverview(true)">刷新</button>
+      </div>
+      <div class="tb-group">
+        <button class="sec" onclick="codeartsBatch('enable', this)">启用</button>
+        <button class="sec" onclick="codeartsBatch('disable', this)">停用</button>
+        <button class="sec" onclick="codeartsBatch('checkin', this)">签到</button>
+        <button class="sec" onclick="codeartsBatch('clear-cooldown', this)">清冷却</button>
+        <button class="danger" onclick="codeartsBatch('delete', this)">删除</button>
+      </div>
     </div>
     <div id="codeartsAccounts"></div>
     <div class="modal-mask" id="codeartsCreditsModal" onclick="if(event.target===this) closeCodeartsCredits()">
@@ -15685,22 +15716,117 @@ async function codeartsSetProxy(uid, slotId, el){
   }
 }
 
+var CODEARTS_FILTERS = {query: '', status: 'all'};
+var CODEARTS_SELECTED = {};
+
+function codeartsFilteredAccounts(r){
+  const list = (r && r.accounts) || [];
+  const q = String(CODEARTS_FILTERS.query || '').trim().toLowerCase();
+  const st = CODEARTS_FILTERS.status || 'all';
+  return list.filter(function(a){
+    if(q){
+      const hay = [a.nickname, a.user_name, a.uid, a.note].join(' ').toLowerCase();
+      if(hay.indexOf(q) < 0) return false;
+    }
+    if(st === 'all') return true;
+    if(st === 'disabled') return !!a.disabled;
+    if(st === 'relogin') return !a.disabled && !!a.needs_relogin;
+    if(st === 'cooling') return !a.disabled && !a.needs_relogin && !!a.cooling;
+    if(st === 'healthy') return !a.disabled && !a.needs_relogin && !a.cooling
+      && !(a.credits && Number(a.credits.remain) <= 0);
+    if(st === 'attention') return !!a.disabled || !!a.needs_relogin || !!a.cooling
+      || (a.credits && Number(a.credits.remain) <= 0);
+    return true;
+  });
+}
+
+function toggleCodeartsSelection(el, uid){
+  if(!el) return;
+  if(el.checked) CODEARTS_SELECTED[uid] = true; else delete CODEARTS_SELECTED[uid];
+  const all = document.getElementById("codeartsSelAll");
+  if(all){
+    const total = (codeartsFilteredAccounts(window.CODEARTS_OVERVIEW) || []).length;
+    const n = Object.keys(CODEARTS_SELECTED).length;
+    all.checked = n > 0 && n === total;
+    all.indeterminate = n > 0 && n < total;
+  }
+}
+
+function toggleCodeartsSelAll(el){
+  const list = codeartsFilteredAccounts(window.CODEARTS_OVERVIEW) || [];
+  CODEARTS_SELECTED = {};
+  if(el && el.checked) list.forEach(function(a){ CODEARTS_SELECTED[a.uid] = true; });
+  renderCodeartsAccounts(window.CODEARTS_OVERVIEW);
+}
+
+function clearCodeartsSelection(){
+  CODEARTS_SELECTED = {};
+  const all = document.getElementById("codeartsSelAll");
+  if(all){ all.checked = false; all.indeterminate = false; }
+}
+
+function clearCodeartsFilters(){
+  CODEARTS_FILTERS = {query: '', status: 'all'};
+  const q = document.getElementById("codeartsSearchFilter");
+  if(q) q.value = '';
+  const s = document.getElementById("codeartsStatusFilter");
+  if(s) s.value = 'all';
+  clearCodeartsSelection();
+  renderCodeartsAccounts(window.CODEARTS_OVERVIEW);
+}
+
+function codeartsScopeUids(){
+  const picked = Object.keys(CODEARTS_SELECTED);
+  if(picked.length) return picked;
+  return (codeartsFilteredAccounts(window.CODEARTS_OVERVIEW) || []).map(function(a){ return a.uid; });
+}
+
+async function codeartsBatch(action, btn){
+  const uids = codeartsScopeUids();
+  if(!uids.length){ toast("没有可操作的账号", "warn"); return; }
+  if(action === 'delete' && !confirm("删除 " + uids.length + " 个 CodeArts 账号？\n\n会删除凭据并移出账号池，不可恢复。")) return;
+  if(btn) btn.disabled = true;
+  let ok = 0, fail = 0;
+  for(const uid of uids){
+    try{
+      const r = await postJSON("/codearts/accounts/" + action, {uid: uid});
+      if(action === "test" && r && r.ok === false) fail++; else ok++;
+    }catch(e){ fail++; }
+  }
+  if(btn) btn.disabled = false;
+  toast((action === 'delete' ? '删除' : '操作') + "完成：" + ok + " 成功" + (fail ? "，" + fail + " 失败" : ""),
+        fail ? "warn" : "ok");
+  clearCodeartsSelection();
+  await loadCodeartsOverview(true);
+}
+
 function renderCodeartsAccounts(r){
+  window.CODEARTS_OVERVIEW = r || window.CODEARTS_OVERVIEW || {};
   const box = document.getElementById("codeartsAccounts");
   const count = document.getElementById("codeartsAcctCount");
-  const accounts = r.accounts || [];
-  const enabledCount = accounts.filter(function(a){ return !a.disabled; }).length;
-  if(count) count.textContent = accounts.length ? ("（共 " + accounts.length + " 个，启用 " + enabledCount + " 个）") : "";
+  const all = (r && r.accounts) || [];
+  const accounts = codeartsFilteredAccounts(r || {accounts: []});
+  const enabledCount = all.filter(function(a){ return !a.disabled; }).length;
+  if(count) count.textContent = all.length ? ("（共 " + all.length + " 个，启用 " + enabledCount + " 个）") : "";
+  const fc = document.getElementById("codeartsFilterCount");
+  if(fc) fc.textContent = "显示 " + accounts.length + " / " + all.length + " 个账号";
   if(!box) return;
-  if(!accounts.length){
+  if(!all.length){
     box.innerHTML = '<div style="padding:24px;text-align:center;color:var(--dim)">还没有 CodeArts 账号。点「+ 添加账号 (OAuth)」开始。</div>';
     return;
   }
+  if(!accounts.length){
+    box.innerHTML = '<div class="console-filter-empty"><span>没有符合当前条件的账号</span><button type="button" class="sec mini" onclick="clearCodeartsFilters()">清除筛选</button></div>';
+    return;
+  }
+  const nSel = Object.keys(CODEARTS_SELECTED).length;
+  const allChecked = nSel > 0 && nSel === accounts.length;
   let html = '<div class="table-wrap"><table class="codearts-table"><colgroup>'
-    + '<col class="cc-account"><col class="cc-status"><col class="cc-token"><col class="cc-egress">'
+    + '<col class="cc-check"><col class="cc-account"><col class="cc-status"><col class="cc-token"><col class="cc-egress">'
     + '<col class="cc-credits"><col class="cc-conc"><col class="cc-checkin"><col class="cc-actions">'
     + '</colgroup>'
     + '<thead><tr>'
+    + '<th class="acct-check" style="text-align:center"><input type="checkbox" id="codeartsSelAll" onchange="toggleCodeartsSelAll(this)"' + (allChecked ? ' checked' : '') + '></th>'
     + '<th>账号</th><th>状态</th><th>Token</th><th>出口</th><th>积分</th><th>并发</th><th>签到</th><th>操作</th>'
     + '</tr></thead><tbody>';
   accounts.forEach(function(a){
@@ -15711,9 +15837,13 @@ function renderCodeartsAccounts(r){
       ? '<div style="font-size:10.5px;color:var(--dim);line-height:1.4">备注：' + escapeHtml(a.note) + '</div>'
       : '';
     let status = '<span class="badge ok mini">正常</span>';
-    if(a.disabled) status = '<span class="badge bad mini">已停用</span>';
-    else if(a.needs_relogin) status = '<span class="badge bad mini">需重新登录</span>';
-    else if(a.cooling) status = '<span class="badge warn mini">冷却中</span>';
+    if(a.disabled) status = '<span class="badge bad mini" title="' + escapeHtml(a.reason || '') + '">已停用</span>';
+    else if(a.needs_relogin) status = '<span class="badge bad mini" title="' + escapeHtml(a.reason || '') + '">需重新登录</span>';
+    else if(a.cooling) status = '<span class="badge warn mini" title="' + escapeHtml(a.reason || '') + '">' + (a.cooldown_for ? '冷却 ' + fmtLeft(a.cooldown_for) : '冷却中') + '</span>';
+    else if(a.credits && Number(a.credits.remain) <= 0) status = '<span class="badge warn mini" title="积分用尽，免费模型仍可用">额度耗尽</span>';
+    const reason = (a.disabled || a.needs_relogin || a.cooling) && a.reason
+      ? '<div class="cc-reason" title="' + escapeHtml(a.reason) + '">' + escapeHtml(a.reason) + '</div>'
+      : '';
     const expRaw = a.expires_at ? String(a.expires_at).replace("T", " ") : "";
     const expShort = expRaw ? expRaw.slice(5, 16) : "";
     const token = '<div class="token-cell"><b>' + escapeHtml(a.token_remaining || "—") + '</b>'
@@ -15731,8 +15861,14 @@ function renderCodeartsAccounts(r){
       + "/" + (a.max_concurrent != null ? a.max_concurrent : "—")
       + (a.rpm_1m > 0 ? '<div style="font-size:11px;color:var(--dim)">1m: ' + a.rpm_1m + '次</div>' : '');
     let checkin = '<span style="color:var(--dim)">—</span>';
-    if(a.checkin && a.checkin.ok) checkin = '<span class="badge ok mini">已签到</span>';
-    else if(a.checkin && a.checkin.message) checkin = '<span style="font-size:10px;color:var(--dim);white-space:normal;word-break:break-all" title="' + escapeHtml(a.checkin.message) + '">' + escapeHtml(a.checkin.message) + '</span>';
+    if(a.checkin && a.checkin.ok){
+      const atRaw = a.checkin.checked_at ? String(a.checkin.checked_at).replace("T", " ") : "";
+      const atShort = atRaw ? atRaw.slice(11, 16) : "";
+      checkin = '<span class="badge ok mini" title="' + escapeHtml(a.checkin.message || '') + '">已签到</span>'
+        + (atShort ? '<div class="mono" style="font-size:9.5px;color:var(--dim);line-height:1.25;white-space:nowrap" title="' + escapeHtml(atRaw) + '">' + escapeHtml(atShort) + '</div>' : '');
+    } else if(a.checkin && a.checkin.message){
+      checkin = '<span style="font-size:10px;color:var(--dim);white-space:normal;word-break:break-all" title="' + escapeHtml(a.checkin.message) + '">' + escapeHtml(a.checkin.message) + '</span>';
+    }
     const row1 = [];
     if(a.disabled){
       row1.push('<button class="sec mini" onclick="codeartsAccountAction(\'enable\',\'' + uidSafe + '\')">启用</button>');
@@ -15751,10 +15887,14 @@ function renderCodeartsAccounts(r){
     ];
     const actionsHtml = '<div class="acct-actions-col"><div class="acct-actions-row">' + row1.join("")
       + '</div><div class="acct-actions-row">' + row2.join("") + '</div></div>';
-    const uidHtml = uid.length > 24 ? (uid.slice(0, 16) + '<wbr>' + uid.slice(16)) : uid;
-    html += '<tr><td class="cc-account"><b class="cc-name" title="' + name + '">' + name + '</b>' + note
+    const uidHtml = uid.length > 24 ? (uid.slice(0, 16) + '<br>' + uid.slice(16)) : uid;
+    const checked = CODEARTS_SELECTED[a.uid] ? ' checked' : '';
+    html += '<tr><td class="acct-check" style="text-align:center">'
+      + '<input type="checkbox" class="acct-sel"' + checked
+      + ' onchange="toggleCodeartsSelection(this,\'' + uidSafe + '\')" title="勾选后批量操作只作用于这些账号"></td>'
+      + '<td class="cc-account"><b class="cc-name" title="' + name + '">' + name + '</b>' + note
       + '<div class="mono" style="color:var(--dim);font-size:10.5px;line-height:1.3" title="' + uid + '">' + uidHtml + '</div></td>'
-      + '<td style="text-align:center">' + status + (a.reason ? '<div style="font-size:10px;color:var(--dim)">' + escapeHtml(a.reason) + '</div>' : '') + '</td>'
+      + '<td style="text-align:center">' + status + reason + '</td>'
       + '<td class="cc-token">' + token + '</td>'
       + '<td style="text-align:center">' + codeartsSlotSelectHtml(a) + '</td>'
       + '<td style="text-align:center">' + credits + '</td>'
@@ -15764,6 +15904,8 @@ function renderCodeartsAccounts(r){
   });
   html += '</tbody></table></div>';
   box.innerHTML = html;
+  const selAll = document.getElementById("codeartsSelAll");
+  if(selAll && nSel > 0 && !allChecked) selAll.indeterminate = true;
 }
 
 let _codeartsCreditsSeq = 0;
