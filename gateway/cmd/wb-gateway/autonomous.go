@@ -396,6 +396,17 @@ func runDisk(ctx context.Context, args []string, output io.Writer) (result error
 		return err
 	}
 	defer g.deep.store.Close()
+	// PATCHED-BY-OPS (2026-12-15): local single-user autonomous gateway should
+	// not stay permanently wedged with 503 "ledger unavailable" after an OOM or
+	// unclean restart. Auto-clear crash-orphaned hybrid_unresolved rows unless
+	// explicitly disabled with WB_LEDGER_AUTO_CLEAR_UNRESOLVED=0.
+	if v := strings.TrimSpace(os.Getenv("WB_LEDGER_AUTO_CLEAR_UNRESOLVED")); v != "0" && !strings.EqualFold(v, "false") {
+		if cleared, cerr := g.deep.store.ClearUnresolved(); cerr != nil {
+			log.Printf("warn: clear hybrid_unresolved failed: %v", cerr)
+		} else if cleared > 0 {
+			log.Printf("ledger: auto-cleared %d crash-orphaned hybrid_unresolved row(s) on startup", cleared)
+		}
+	}
 	g.deep.standalone = true
 	g.deep.resident = true
 	w := diskWatcher{dir: accounts, engine: g.deep}
