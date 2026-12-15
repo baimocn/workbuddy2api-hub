@@ -72,9 +72,41 @@ func autoRouteRealm(model string, exposed map[string][]string, accounts []dispat
 	case cn && !codearts:
 		return "cn"
 	default:
-		// Both sides serve it (or neither does): follow the panel default.
+		// PATCHED-BY-OPS (2026-12-15): 默认出口只是兜底，不能把模型送到
+		// 根本服务不了它的出口（例如默认出口=raccoon 时 cn/codearts 共有的
+		// glm-5.2 曾被送进 raccoon 导致 admission denied）。默认出口能服务
+		// 就跟随默认；否则优先 cn/codearts 中能服务的那一个。
+		if defaultRealm != "raccoon" && realmServes(name, defaultRealm, accounts, routeModels) {
+			return defaultRealm
+		}
+		if cn {
+			return "cn"
+		}
+		if codearts {
+			return "codearts"
+		}
 		return defaultRealm
 	}
+}
+
+// realmServes reports whether any enabled account in the realm serves the model.
+func realmServes(name, realm string, accounts []dispatch.Account, routeModels map[string]map[string][]string) bool {
+	for _, a := range accounts {
+		if !a.Enabled || a.Realm != realm {
+			continue
+		}
+		if containsFold(a.Models, name) {
+			return true
+		}
+		if byRoute, ok := routeModels[a.UID]; ok {
+			for _, models := range byRoute {
+				if containsFold(models, name) {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 // isCNOnlyModel reports the free WorkBuddy models. These are hardcoded because
