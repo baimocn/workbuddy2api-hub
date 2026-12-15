@@ -4,16 +4,27 @@ package main
 // default-* entries filtered by wb_classic_catalog. Never use wildcard access.
 var diskChatModels = map[string][]string{
 	"cn": {
-		// PATCHED-BY-OPS (2026-12-15): 只保留当前实际在用的 6 个模型。
-		// 原静态表是上游全量历史目录（40+ 个，deepseek-v3 / kimi-k2.5 /
-		// glm-4.6 等早已淘汰），会污染面板目录与自动分流判断。
+		// PATCHED-BY-OPS (2026-12-15): 对齐上游 product-config-cn.json 的
+		// agents[0].models（WorkBuddy 当前官方模型清单，去掉 fast/balanced/
+		// deep 三个虚拟预设）。既不是只留最近用到的 6 个，也不含上游表里
+		// 早已淘汰的 deepseek-v3 / kimi-k2.5 / glm-4.6 等历史 ID。
+		"hy4std",
+		"hy4flash-free",
+		"hy4flash",
+		"minimax-m4",
 		"deepseek-v4.1-flash",
+		"glm-5.4",
 		"glm-5.3",
 		"glm-5.3-flash",
-		"glm-5.4",
-		"hy4flash-free",
-		"minimax-m4",
+		"glm-5.2",
+		"space-bunny",
+		"minimax-m3.1-flash",
+		"kimi-k3.1-pro",
+		"kimi-k3-1",
+		"kimi-k2.8-preview",
+		"deepseek-v4-pro",
 		"step-5",
+		"mimo-v2.6-pro",
 	},
 	"intl": {
 		"deepseek-v4.1-flash",
