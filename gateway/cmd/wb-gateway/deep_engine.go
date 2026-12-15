@@ -702,6 +702,17 @@ func (g *gateway) deepRequest(w http.ResponseWriter, r *http.Request, routeName 
 				if status < 400 || status > 599 {
 					status = 502
 				}
+				retry5xx := p.RetryTransient && chat && (status == 500 || status == 502 || status == 503 || status == 504)
+				if provider && !blocked && (status == 429 || retry5xx) && written.status == 0 && len(usage) == 0 && len(input.Exclude) < 2 && (len(cfg.Accounts) > 1 || candidateIndex+1 < len(candidates)) {
+					input.Exclude = append(input.Exclude, a.UID)
+					last = lease
+					lease.Release(status)
+					attempted = false
+					d.persistCooldown()
+					lease = nil
+					outcome = "completed"
+					continue
+				}
 			}
 			if status == 0 {
 				status = 200
