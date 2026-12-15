@@ -89,6 +89,21 @@ class ModelRoutes:
         except Exception:
             pass
         data = [app.model_entry(mid, meta, req_realm) for mid, meta in entries]
+        # PATCHED-BY-OPS (2026-12-15): 面板目录（带 panel token 的 /v1/models）
+        # 原先直接返回上游 product-config 全量历史目录（cn 51 个，含 deepseek-v3
+        # / kimi-k2.5 / glm-4.6 等淘汰模型）。有 exposed_models 白名单时按它过滤，
+        # 让面板与 API Key 实际可见/可用的模型一致。
+        try:
+            import wb_settings as _ws
+            _exposed = (_ws.load(app.ACCOUNTS_DIR) or {}).get("exposed_models")
+            if isinstance(_exposed, dict):
+                _allow = _exposed.get(req_realm)
+                if isinstance(_allow, list) and _allow:
+                    _allow_lower = {str(x).lower() for x in _allow}
+                    data = [m for m in data
+                            if str(m.get("id", "")).lower() in _allow_lower]
+        except Exception:
+            pass
         try:
             # web 网关开启时，把三个伪模型（wb-search / wb-fetch /
             # wb-search-fetch）一起列出来，客户端才能在下拉框里选到。
