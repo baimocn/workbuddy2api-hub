@@ -79,6 +79,14 @@ class RequestAuth:
         except Exception:
             path = ""
         is_panel = getattr(self, "_is_panel_route", None)
+        # PATCHED-BY-OPS (2026-12-15): dashboard 带 panel token 时会把这些
+        # 目录/汇总路由交给 Python 管理端；浏览器残留过期 token + 旧 API key
+        # 时原本 401 触发前端 panelSessionLost 弹「会话已失效」。本机环回
+        # 面板会话（_panel_ok）同样应放行这些只读路由；推理接口仍严格校验 Key。
+        panel_catalog_paths = ("/v1/models", "/models", "/v1/media/models",
+                               "/v1/media/tasks", "/v1/balance-summary")
+        if is_panel is not None and path in panel_catalog_paths and self._panel_ok():
+            return True
         if is_panel is not None and is_panel(path) and self._panel_ok():
             return True
         if getattr(getattr(self, 'server', None), 'managed_panel', False) is True:
