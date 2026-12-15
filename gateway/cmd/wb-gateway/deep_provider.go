@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 
@@ -64,7 +65,7 @@ func (g *gateway) deepProvider(w http.ResponseWriter, r *http.Request, account d
 				logTrim(route, model, dropped)
 			}
 		}
-		if realm == "codearts" && goOption("CONTEXT_GUARD", policy != nil && policy.ContextGuard) {
+		if (realm == "codearts" || realm == "raccoon") && goOption("CONTEXT_GUARD", policy != nil && policy.ContextGuard) {
 			if msg := fitContextWindow(payload, model, nil); msg != "" {
 				return nil, 400, contextWindowError(msg)
 			}
@@ -113,8 +114,19 @@ func (g *gateway) deepProvider(w http.ResponseWriter, r *http.Request, account d
 	}
 	req.Header.Set("Accept-Encoding", "identity")
 	timer := time.AfterFunc(60*time.Second, func() { cancel(errHeader) })
+	headerStarted := time.Now()
 	res, err := g.upstream.RoundTrip(g.trace(req))
 	timer.Stop()
+	if err == nil && g.deep != nil && g.deep.pool != nil && account.UID != "" {
+		switch res.StatusCode {
+		case http.StatusOK:
+			g.deep.pool.ObserveHeaders(account.UID, time.Since(headerStarted))
+		case http.StatusTooManyRequests:
+			if delay := upstreamRetryAfter(res.Header.Get("Retry-After"), time.Now()); delay > 0 {
+				g.deep.pool.RetryAfter(account.UID, model, delay)
+			}
+		}
+	}
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, providerTimeoutStatus(ctx), errors.New("provider request interrupted")
@@ -124,13 +136,20 @@ func (g *gateway) deepProvider(w http.ResponseWriter, r *http.Request, account d
 	defer res.Body.Close()
 	if res.StatusCode != 200 {
 		status = res.StatusCode
+		deadline := time.AfterFunc(3*time.Second, func() { cancel(errBody) })
+		rawErrBody, _ := io.ReadAll(io.LimitReader(res.Body, 64<<10))
+		deadline.Stop()
 		if realm == "codearts" && route != "embeddings" && (status == 400 || status == 403) {
-			deadline := time.AfterFunc(3*time.Second, func() { cancel(errBody) })
-			obj, readErr := providerJSON(io.LimitReader(res.Body, 64<<10))
-			deadline.Stop()
-			if readErr == nil && codeArtsBlocked(obj) {
+			var obj providerObject
+			if json.Unmarshal(rawErrBody, &obj) == nil && codeArtsBlocked(obj) {
 				return nil, http.StatusForbidden, errContentBlocked
 			}
+		}
+		if snippet := strings.TrimSpace(strings.NewReplacer("\r", " ", "\n", " ").Replace(string(rawErrBody))); snippet != "" {
+			if len(snippet) > 220 {
+				snippet = snippet[:220] + "..."
+			}
+			log.Printf("Go provider %s HTTP %d (uid=%s model=%s): %s", realm, status, account.UID, model, snippet)
 		}
 		if status < 400 || status > 599 {
 			status = 502
