@@ -679,6 +679,12 @@ class ManagementRoutes:
         # 注入值先定下来：ETag 覆盖它们，而 304 校验要在读文件之前完成——
         # 否则每次「只是回来校验一下」的打开都要白读一遍 1.6MB。
         language = wb_settings.ui_language(app.ACCOUNTS_DIR)
+        # PATCHED-BY-OPS (2026-12-15): 本机环回面板彻底不提供登录框——不隐藏，
+        # 直接从响应 HTML 里删掉 #panelGate 整块；ETag 加上 -localopen 区分。
+        try:
+            local_open = bool(self._panel_ok())
+        except Exception:
+            local_open = False
         # Snapshot the persisted exit for the first paint and for the ETag.
         # The view selector follows its own state, including ?view= overrides.
         realm = app.CURRENT_REALM
@@ -689,7 +695,9 @@ class ManagementRoutes:
             st = os.stat(app.DASHBOARD_HTML)
             # 强校验符（不带 W/ 前缀）：覆盖文件字节与本次注入值，
             # tag 变 ⇔ 字节变。
-            etag = '"%x-%x-%s-%s"' % (st.st_mtime_ns, st.st_size, language, realm + "-" + wb_panel_assets.version())
+            etag = '"%x-%x-%s-%s%s"' % (st.st_mtime_ns, st.st_size, language,
+                                        realm + "-" + wb_panel_assets.version(),
+                                        "-localopen" if local_open else "")
         except Exception:
             # stat 取不到（或时间戳无法表示）不是致命错误：退化为一律按普通
             # 200 处理，只是这一次没有条件请求支持，绝不让面板页本身打不开。
@@ -741,6 +749,16 @@ class ManagementRoutes:
                 body = fh.read()
             import wb_panel_assets
             body = wb_panel_assets.render(body)
+            if local_open:
+                _gate_start = body.find(b'<div id="panelGate"')
+                _gate_end = body.find(b'<div id="nextShell">', _gate_start)
+                if 0 <= _gate_start < _gate_end:
+                    body = body[:_gate_start] + body[_gate_end:]
+                # 告诉前端脚本：本页面由环回免登录面板提供，永不进入登录/会话失效分支。
+                body = body.replace(
+                    b'</head>',
+                    b'<script>window.__WB_NO_PANEL_GATE__=true;</script></head>',
+                    1)
         except Exception as exc:
             return self._error(500, f"dashboard.html unavailable: {exc}")
         # The static file carries a placeholder; replace it with the instance

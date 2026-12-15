@@ -24394,6 +24394,7 @@ function panelRememberChanged(el){
 }
 
 function panelNeedsLogin(){
+  if(window.__WB_NO_PANEL_GATE__) return;
   // 闸门的可见性有两处来源：markup 上的 display:flex，和 <head> 首帧判定加的
   // html.wb-panel-session（!important）。必须先摘掉那个类，否则闸门永远出不来
   // ——会话过期、登录失败都靠这个函数把登录框放回屏幕。
@@ -24409,6 +24410,7 @@ function panelNeedsLogin(){
 }
 
 function panelSessionLost(){
+  if(window.__WB_NO_PANEL_GATE__) return;
   if(window.stopUsageNotice) window.stopUsageNotice();
   if(window.clearUsageBoard) window.clearUsageBoard();
   const upgrade = document.getElementById('usageUpgrade');
@@ -24520,6 +24522,11 @@ async function bootPanel(){
   if(hint && PANEL_STATUS.panel_password_is_default) hint.style.display = 'block';
   const cryptoWarn = document.getElementById('panelCryptoWarning');
   if(cryptoWarn && PANEL_STATUS.crypto_ok === false) cryptoWarn.style.display = 'block';
+  if(window.__WB_NO_PANEL_GATE__){
+    panelHideGate();
+    await startDashboard();
+    return;
+  }
   if(PANEL_STATUS.authenticated){
     panelHideGate();
     await startDashboard();
