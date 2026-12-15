@@ -84,7 +84,7 @@ class RequestAuth:
         # 时原本 401 触发前端 panelSessionLost 弹「会话已失效」。本机环回
         # 面板会话（_panel_ok）同样应放行这些只读路由；推理接口仍严格校验 Key。
         panel_catalog_paths = ("/v1/models", "/models", "/v1/media/models",
-                               "/v1/media/tasks", "/v1/balance-summary")
+                               "/v1/media/tasks", "/v1/balance-summary", "/realm")
         if is_panel is not None and path in panel_catalog_paths and self._panel_ok():
             return True
         if is_panel is not None and is_panel(path) and self._panel_ok():
