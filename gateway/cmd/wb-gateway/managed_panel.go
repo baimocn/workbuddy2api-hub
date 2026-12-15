@@ -44,12 +44,15 @@ func (p *managedPanel) serve(w http.ResponseWriter, r *http.Request) {
 // Dashboard requests authenticate with a panel session, not an inference
 // key. Keep this list exact: a session header must never redirect generation.
 func panelCatalog(r *http.Request) bool {
-	if r.Method != "GET" || r.Header.Get("X-Panel-Token") == "" {
+	if r.Method != "GET" {
 		return false
 	}
 	switch r.URL.Path {
 	case "/v1/models", "/models", "/v1/media/models", "/v1/media/tasks", "/v1/usage", "/v1/balance-summary":
-		return true
+		// PATCHED-BY-OPS (2026-12-15): 本机环回面板已无登录框/面板 token；
+		// 这些目录/汇总接口必须继续交给 Python 管理端，才能带 catalog 元数据
+		// 和动态模型（Go catalog 只有静态表）。非环回请求仍要求 X-Panel-Token。
+		return r.Header.Get("X-Panel-Token") != "" || panelLoopbackAllowed(r)
 	}
 	return false
 }
