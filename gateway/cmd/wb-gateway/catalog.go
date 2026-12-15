@@ -56,7 +56,10 @@ func (d *deepEngine) catalog(w http.ResponseWriter, r *http.Request) {
 	// 返回当前出口账号池实际配置的模型（与面板 token 路径一致）。安全校验
 	// 与 Python _panel_ok 对齐：WB_PANEL_LOOPBACK_OPEN + loopback peer/Host +
 	// 同源 Origin/Sec-Fetch-Site。
-	if !ok && secret == "" && panelLoopbackAllowed(r) {
+	// 注意：即使 secret 非空也要兜底——浏览器 localStorage 可能残留旧 API Key，
+	// dashboard 会把它带在 /v1/models 上；无效 Key 不应让本地免登录面板误判
+	// “会话失效”。仅限 loopback 同源面板请求，推理接口不受影响。
+	if !ok && panelLoopbackAllowed(r) {
 		ids := map[string]bool{}
 		now := time.Now().Unix()
 		for _, a := range cfg.Accounts {
