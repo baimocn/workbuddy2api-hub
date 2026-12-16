@@ -49,7 +49,10 @@ def _env_float(name, default, lo=1.0, hi=3600.0):
 
 
 def enabled():
-    return os.environ.get("WB_CREDIT_AUTO_SYNC", "").strip().lower() in ("1", "true", "on", "yes")
+    raw = os.environ.get("WB_CREDIT_AUTO_SYNC", "").strip().lower()
+    if raw in ("0", "false", "off", "no"):
+        return False
+    return True
 
 
 def estimate_key(raw):
