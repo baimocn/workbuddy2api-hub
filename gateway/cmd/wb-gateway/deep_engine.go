@@ -501,7 +501,13 @@ func (g *gateway) deepRequest(w http.ResponseWriter, r *http.Request, routeName 
 		if model == "" {
 			model = routeName
 		}
-		input = dispatch.Input{Exclude: input.Exclude, Secret: secret, Model: model, Realm: realm, Session: requestSession(r, body)}
+		session := requestSession(r, body)
+		// Raccoon enforces tight per-account short-window call limits (~50 calls);
+		// skipping session stickiness spreads long agent loops evenly across all accounts.
+		if realm == "raccoon" {
+			session = ""
+		}
+		input = dispatch.Input{Exclude: input.Exclude, Secret: secret, Model: model, Realm: realm, Session: session}
 		d.projectCreditCosts(p, &cfg, &input, routeName, chat, videoRead, body)
 		return cfg, input, nil
 	}
