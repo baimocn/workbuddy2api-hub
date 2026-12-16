@@ -29,12 +29,14 @@ class TestCreditAutoSync(unittest.TestCase):
                 "completion_tokens INTEGER, reasoning_tokens INTEGER, cached_tokens INTEGER, "
                 "total_tokens INTEGER, credit REAL, raw BLOB)"
             )
+            con.execute("CREATE TABLE metadata (id INTEGER PRIMARY KEY, state TEXT NOT NULL)")
+            con.execute("INSERT INTO metadata VALUES (1, ?)", (json.dumps({"credit": 0.0}),))
             for eid, realm, acct, pt, ct in [
                 (1, "codearts", "ca-1", 10000, 500),
                 (2, "codearts", "ca-1", 30000, 1500),
                 (3, "raccoon", "rc-1", 20000, 1000),
             ]:
-                raw = json.dumps({"model": "m", "realm": realm, "credit": 0}).encode("utf-8")
+                raw = (json.dumps({"model": "m", "realm": realm, "credit": 0}) + "\n").encode("utf-8")
                 con.execute(
                     "INSERT INTO events VALUES (?, 1700000000, ?, ?, 'm', 'k', 'completed', 1, ?, ?, 0, 0, ?, 0.0, ?)",
                     (eid, realm, acct, pt, ct, pt + ct, raw),
@@ -61,13 +63,16 @@ class TestCreditAutoSync(unittest.TestCase):
             syncer._process_key(("raccoon", "rc-1"), 1100.0)
 
             con = sqlite3.connect(db)
-            rows = con.execute("SELECT id, credit, CAST(raw AS TEXT) FROM events ORDER BY id").fetchall()
+            rows = con.execute("SELECT id, credit, raw FROM events ORDER BY id").fetchall()
+            meta = json.loads(con.execute("SELECT state FROM metadata WHERE id = 1").fetchone()[0])
             con.close()
 
             self.assertAlmostEqual(rows[0][1] + rows[1][1], 1.20, places=2)
             self.assertAlmostEqual(rows[2][1], 3.50, places=2)
-            self.assertEqual(json.loads(rows[0][2]).get("credit_source"), "delta_backfill")
-            self.assertEqual(json.loads(rows[2][2]).get("credit_source"), "delta_backfill")
+            self.assertAlmostEqual(meta["credit"], 4.70, places=2)
+            # Raw blobs must stay intact with trailing newline
+            for _, _, raw_blob in rows:
+                self.assertTrue(raw_blob.endswith(b"\n"))
 
             # Negative delta (e.g. top-up / check-in) must not write negative credit
             syncer._pending[("raccoon", "rc-1")] = {"first": 1200.0, "last": 1200.0, "items": [(99, 100.0)]}

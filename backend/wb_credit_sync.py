@@ -288,15 +288,28 @@ class CreditAutoSync:
             try:
                 con.execute("PRAGMA busy_timeout=5000")
                 con.execute("BEGIN IMMEDIATE")
+                added_credit = 0.0
                 for eid, share in allocations:
+                    # Only update events.credit — never mutate events.raw, because
+                    # Go ledger verify() requires sum(length(raw)) == max(id) == metadata.offset
+                    # and trailing 0x0a on every raw blob.
                     cur = con.execute(
-                        "UPDATE events "
-                        "SET credit = ?, "
-                        "    raw = CAST(json_set(CAST(raw AS TEXT), '$.credit', ?, '$.credit_source', 'delta_backfill') AS BLOB) "
+                        "UPDATE events SET credit = ? "
                         "WHERE id = ? AND (credit IS NULL OR credit <= 0)",
-                        (share, share, eid),
+                        (share, eid),
                     )
-                    updated += cur.rowcount
+                    if cur.rowcount > 0:
+                        updated += cur.rowcount
+                        added_credit += float(share)
+                if updated > 0 and added_credit > 0.0:
+                    meta_row = con.execute("SELECT state FROM metadata WHERE id = 1").fetchone()
+                    if meta_row and meta_row[0]:
+                        meta = json.loads(meta_row[0])
+                        meta["credit"] = round(float(meta.get("credit") or 0.0) + added_credit, 10)
+                        con.execute(
+                            "UPDATE metadata SET state = ? WHERE id = 1",
+                            (json.dumps(meta, separators=(",", ":")),),
+                        )
                 con.execute("COMMIT")
             except Exception:
                 try:
