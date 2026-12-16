@@ -450,7 +450,7 @@ func TestRaccoonClientAlignAndSanitize(t *testing.T) {
 	if acct.Headers["x-client-version"] != "v1.3.2" {
 		t.Fatalf("x-client-version=%q", acct.Headers["x-client-version"])
 	}
-	if !strings.Contains(acct.Headers["User-Agent"], "RaccoonDesktop/1.3.2") {
+	if !strings.Contains(acct.Headers["User-Agent"], "RaccoonDesktop/1.3.2 Chrome/146.0.7680.72 Electron/41.0.1") {
 		t.Fatalf("User-Agent=%q, want RaccoonDesktop/1.3.2", acct.Headers["User-Agent"])
 	}
 
