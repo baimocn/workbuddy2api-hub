@@ -17,7 +17,7 @@ var diskCodeArtsSeeds = []string{
 	"Qwen3-VL-235B", "Qwen3.5-397B-A17B-VL", "Qwen3.6-27B-VL",
 }
 
-const defaultRaccoonUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) RaccoonDesktop/1.3.2 Chrome/130.0.6723.118 Electron/33.2.0 Safari/537.36"
+const defaultRaccoonUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) RaccoonDesktop/1.3.2 Chrome/146.0.7680.72 Electron/41.0.1 Safari/537.36"
 
 func raccoonUserAgent() string {
 	if v := strings.TrimSpace(os.Getenv("WB_RACCOON_USER_AGENT")); v != "" {
