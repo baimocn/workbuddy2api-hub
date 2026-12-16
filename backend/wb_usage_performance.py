@@ -325,14 +325,25 @@ def _perf_stats_uncached(sample=5000, realm=None, since=None, until=None, stats=
             walls.append(r["elapsed_ms"])
             for b in (mb, rb, ab):
                 b["walls"].append(r["elapsed_ms"])
-        if r.get("tokens_per_sec"):
-            tok_rates.append(r["tokens_per_sec"])
+        tps = r.get("tokens_per_sec")
+        if not tps and not r.get("usage_missing"):
+            gen_ms = r.get("gen_ms")
+            comp = r.get("completion_tokens") or 0
+            if gen_ms and gen_ms > 0 and comp > 0:
+                tps = round(comp / (gen_ms / 1000.0), 2)
+        if tps:
+            tok_rates.append(tps)
             for b in (mb, rb, ab):
-                b["tok_rates"].append(r["tokens_per_sec"])
-        if r.get("cache_hit_pct") is not None:
-            hits.append(r["cache_hit_pct"])
+                b["tok_rates"].append(tps)
+        hit = r.get("cache_hit_pct")
+        if hit is None and not r.get("usage_missing"):
+            prompt = r.get("prompt_tokens") or 0
+            if prompt > 0 and r.get("cached_tokens") is not None:
+                hit = round(float(r.get("cached_tokens") or 0) * 100.0 / prompt, 1)
+        if hit is not None:
+            hits.append(hit)
             for b in (mb, rb, ab):
-                b["hits"].append(r["cache_hit_pct"])
+                b["hits"].append(hit)
     block = app._perf_block
     return {
         "sampled": total,
@@ -592,10 +603,21 @@ def _perf_line_entry(state, line):
         return (at,)
     if until and at_value > until:
         return (at,)
+    tps = r.get("tokens_per_sec")
+    if not tps and not r.get("usage_missing"):
+        gen_ms = r.get("gen_ms")
+        comp = r.get("completion_tokens") or 0
+        if gen_ms and gen_ms > 0 and comp > 0:
+            tps = round(comp / (gen_ms / 1000.0), 2)
+    hit = r.get("cache_hit_pct")
+    if hit is None and not r.get("usage_missing"):
+        prompt = r.get("prompt_tokens") or 0
+        if prompt > 0 and r.get("cached_tokens") is not None:
+            hit = round(float(r.get("cached_tokens") or 0) * 100.0 / prompt, 1)
     return (at, wb_stats_alias.canonical(r.get("model"), table=state.get("aliases")) or "unknown", app.row_realm(r),
             r.get("account") or "(unattributed)", app.row_outcome(r),
             r.get("elapsed_ms"), r.get("ttft_ms"), r.get("gen_ms"),
-            r.get("tokens_per_sec"), r.get("cache_hit_pct"))
+            tps, hit)
 
 
 def _perf_drop_oldest(state):

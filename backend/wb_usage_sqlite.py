@@ -479,6 +479,16 @@ def recent(db, state, realm, filters, cap, page, limit):
     has_extra = None
     for raw, _ in rows:
         row = json.loads(raw)
+        if not row.get("usage_missing"):
+            if row.get("tokens_per_sec") is None:
+                gen_ms = row.get("gen_ms")
+                comp = row.get("completion_tokens") or 0
+                if gen_ms and gen_ms > 0 and comp > 0:
+                    row["tokens_per_sec"] = round(comp / (gen_ms / 1000.0), 2)
+            if row.get("cache_hit_pct") is None:
+                prompt = row.get("prompt_tokens") or 0
+                if prompt > 0 and row.get("cached_tokens") is not None:
+                    row["cache_hit_pct"] = round(float(row.get("cached_tokens") or 0) * 100.0 / prompt, 1)
         if row.get("realm") in ("codearts", "raccoon") and not row.get("credit"):
             from wb_credit_sync import estimate_key
             if has_extra is None:
