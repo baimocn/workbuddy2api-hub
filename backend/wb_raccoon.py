@@ -525,6 +525,8 @@ def _normalize_config(raw, accounts_dir):
             DEFAULTS["models_ttl_seconds"], 60.0, 86400.0),
         "max_concurrent": _positive_int(
             raw.get("max_concurrent"), DEFAULTS["max_concurrent"], 1, 10),
+        "hourly_limit": _positive_int(
+            raw.get("hourly_limit"), 40, 0, 50),
         "busy_wait_seconds": _positive_float(
             raw.get("busy_wait_seconds"),
             DEFAULTS["busy_wait_seconds"], 0.0, 120.0),
@@ -955,6 +957,16 @@ class RaccoonAccount(object):
         with self._lock:
             self.recent_requests = [ts for ts in self.recent_requests if ts >= cutoff]
             self.recent_requests.append(now)
+            # 同时保留 1 小时滚动窗口，用于面板展示预算用量
+            self.recent_hourly = [ts for ts in getattr(self, "recent_hourly", []) if ts >= now - 3600.0]
+            self.recent_hourly.append(now)
+
+    def hourly_request_count(self, now=None):
+        now = time.time() if now is None else float(now)
+        cutoff = now - 3600.0
+        with self._lock:
+            self.recent_hourly = [ts for ts in getattr(self, "recent_hourly", []) if ts >= cutoff]
+            return len(self.recent_hourly)
 
     def recent_request_count(self, now=None):
         now = time.time() if now is None else float(now)
@@ -1079,6 +1091,8 @@ class RaccoonAccount(object):
             "last_error": self.last_error,
             "active_concurrent": self.active_concurrent,
             "max_concurrent": self.max_concurrent,
+            "hourly_limit": int(self.pool.config.get("hourly_limit", 40) or 0),
+            "hourly_used": self.hourly_request_count(now),
             "token_remaining": _fmt_duration(self.token_remaining()) if exp_ts else "",
             "expires_at": (wb_time.strftime("%Y-%m-%dT%H:%M:%S", wb_time.localtime(exp_ts))
                            if exp_ts else ""),
@@ -4222,6 +4236,21 @@ def clear_cooldown(config, uid):
         raise RaccoonNotFound("account not found")
     invalidate_overview()
     return {"ok": True, "message": "已清冷却 %s" % uid}
+
+
+def clear_cooldown_many(config, uids=None):
+    """批量清冷却（对齐 CodeArts 面板批量操作）。uids 为空时清当前全部账号。"""
+    pool = pool_for(config["accounts_dir"], trigger_auto=False)
+    uid_set = _normalize_uids(uids)
+    targets = [a.uid for a in pool.accounts
+               if uid_set is None or a.uid in uid_set]
+    done = 0
+    for uid in targets:
+        if pool.clear_cooldown(uid):
+            done += 1
+    invalidate_overview()
+    return {"ok": True, "cleared": done,
+            "message": "已清除 %d 个账号的冷却" % done}
 
 
 def set_note(config, uid, note):

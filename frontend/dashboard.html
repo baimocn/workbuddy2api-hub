@@ -11607,7 +11607,7 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
     <div class="console-filterbar acct-filterbar" aria-label="小浣熊账号筛选">
       <input id="raccoonSearchFilter" class="console-search" type="search" placeholder="搜索昵称、备注、分组或 UID" aria-label="搜索账号" oninput="RACCOON_FILTERS.query=this.value;clearRaccoonSelection();RACCOON_PAGE=1;renderRaccoonAccounts(window.RACCOON_OVERVIEW)">
       <select id="raccoonStatusFilter" aria-label="账号状态" onchange="RACCOON_FILTERS.status=this.value;clearRaccoonSelection();RACCOON_PAGE=1;renderRaccoonAccounts(window.RACCOON_OVERVIEW)">
-        <option value="">全部状态</option><option value="healthy">可用</option><option value="attention">需关注</option><option value="non_renewable">需重新登录 / 不可续期</option><option value="disabled">本地停用</option>
+        <option value="">全部状态</option><option value="healthy">可用</option><option value="cooling">冷却中</option><option value="attention">需关注</option><option value="non_renewable">需重新登录 / 不可续期</option><option value="disabled">本地停用</option>
       </select>
       <select id="raccoonGroupFilter" aria-label="账号分组" onchange="RACCOON_FILTERS.group=this.value;clearRaccoonSelection();RACCOON_PAGE=1;renderRaccoonAccounts(window.RACCOON_OVERVIEW)">
         <option value="">全部分组</option>
@@ -11616,6 +11616,7 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
         <option value="">全部错误码</option>
         <option value="401">401 · 凭证失效</option>
         <option value="429">429 · 限流</option>
+        <option value="200109">200109 · 账号风控</option>
         <option value="session_capped">会话到顶</option>
         <option value="unbound">未绑定设备</option>
         <option value="reserve">保留积分暂停</option>
@@ -11636,6 +11637,7 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
         <button class="sec" id="btnRaccoonBulkCredits" onclick="refreshRaccoonCredits(this)" title="有勾选时只刷新勾选的账号，没有勾选时刷新当前筛选结果已启用账号">刷新积分</button>
         <button class="sec" id="btnRaccoonBulkKeepalive" onclick="raccoonKeepalive(this)" title="有勾选时只保活勾选的账号，没有勾选时保活当前筛选结果已启用账号">保活</button>
         <button class="sec" id="btnRaccoonBulkTest" onclick="raccoonTestAll(this)" title="逐个检查凭证与模型/余额连通性，测试通过自动清冷却">测试</button>
+        <button class="sec" id="btnRaccoonBulkClearCooldown" onclick="raccoonClearCooldownAll(this)" title="有勾选时只清勾选账号的冷却，没有勾选时清当前筛选结果的全部账号">清冷却</button>
         <button class="sec" onclick="loadRaccoonOverview(true)">刷新</button>
         <button class="sec tb-more-toggle" id="btnRaccoonMore" aria-expanded="false"
                 aria-controls="raccoonAdvancedTools" onclick="toggleRaccoonAdvanced(this)"
@@ -12779,6 +12781,10 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
         <div class="tw-field tw-field-sm">
           <div class="tw-field-label">单账号并发</div>
           <input id="setRaccoonMaxConcurrent" type="number" min="1" max="10" value="2" class="tw-control tw-control-compact">
+        </div>
+        <div class="tw-field tw-field-sm">
+          <div class="tw-field-label" title="单账号滚动 1 小时内成功上游调用上限，达到后不再派发该账号。上游实测约 50 次触发 200109 风控，默认 40 次留余量；0 关闭预算">小时调用预算</div>
+          <input id="setRaccoonHourlyLimit" type="number" min="0" max="50" value="40" class="tw-control tw-control-compact" title="滚动 1 小时成功调用上限（0 = 不限制）">
         </div>
         <div class="tw-field tw-field-sm">
           <div class="tw-field-label">管理超时（秒）</div>
@@ -16407,6 +16413,8 @@ function raccoonAccountMatchesFilters(a){
   const st = RACCOON_FILTERS.status;
   if(st === "healthy"){
     if(a.disabled || a.needs_relogin || a.cooling || a.reserve_hit || a.session_capped) return false;
+  } else if(st === "cooling"){
+    if(a.disabled || !(a.cooling || (a.model_cooldowns && Object.keys(a.model_cooldowns).length))) return false;
   } else if(st === "attention"){
     if(a.disabled || !(a.needs_relogin || a.cooling || a.reserve_hit || a.session_capped
         || (a.model_cooldowns && Object.keys(a.model_cooldowns).length))) return false;
@@ -16427,6 +16435,9 @@ function raccoonAccountMatchesFilters(a){
       const has429 = a.cooling || (a.model_cooldowns && Object.keys(a.model_cooldowns).length)
         || String(a.last_error || a.reason || "").indexOf("429") >= 0;
       if(!has429) return false;
+    } else if(ec === "200109"){
+      const txt = String(a.last_error || a.reason || "");
+      if(txt.indexOf("200109") < 0 && txt.indexOf("非官方客户端") < 0 && txt.indexOf("异常调用") < 0) return false;
     }
   }
   return true;
@@ -16503,6 +16514,7 @@ function updateRaccoonSelectionUI(){
     ["btnRaccoonBulkCredits", "刷新积分", "刷新积分"],
     ["btnRaccoonBulkKeepalive", "保活", "保活"],
     ["btnRaccoonBulkTest", "测试", "测试"],
+    ["btnRaccoonBulkClearCooldown", "清冷却", "清冷却"],
     ["btnRaccoonExport", "导出", "导出"],
     ["btnRaccoonBulkEnable", "启用", "启用"],
     ["btnRaccoonBulkDisable", "停用", "停用"],
@@ -16733,6 +16745,13 @@ function raccoonAccountRowHtml(a){
   const conc = (a.active_concurrent != null ? a.active_concurrent : 0)
     + "/" + (a.max_concurrent != null ? a.max_concurrent : "—")
     + (a.rpm_1m > 0 ? '<div style="font-size:11px;color:var(--dim)">1m: ' + a.rpm_1m + '次</div>' : "");
+  const hourlyUsed = Number(a.hourly_used != null ? a.hourly_used : 0);
+  const hourlyLimit = Number(a.hourly_limit != null ? a.hourly_limit : 40);
+  const hourlyRatio = hourlyLimit > 0 ? (hourlyUsed / hourlyLimit) : 0;
+  const hourlyCls = hourlyRatio >= 0.9 ? "var(--bad)" : (hourlyRatio >= 0.7 ? "var(--warn)" : "var(--dim)");
+  const hourlyHtml = hourlyLimit > 0
+    ? '<div style="font-size:11px;color:' + hourlyCls + '" title="滚动 1 小时成功调用 ' + hourlyUsed + ' / 预算 ' + hourlyLimit + ' 次（上游约 50 次触发风控）">1h: ' + hourlyUsed + '/' + hourlyLimit + '</div>'
+    : "";
   let checkin = "—";
   if(a.checkin && a.checkin.ok) checkin = '<span class="badge ok mini">已签到</span>';
   else if(a.checkin && a.checkin.message) checkin = '<span style="font-size:11px;color:var(--dim)">' + escapeHtml(a.checkin.message) + '</span>';
@@ -16768,7 +16787,7 @@ function raccoonAccountRowHtml(a){
     +   '<div class="mono" style="font-size:11px">' + token + '</div>' + devLine + '</td>'
     + '<td style="text-align:center" data-label="标签">' + chipsHtml + '</td>'
     + '<td style="text-align:center" data-label="状态">' + status + (a.reason ? '<div style="font-size:11px;color:var(--dim)">' + escapeHtml(a.reason) + '</div>' : '') + '</td>'
-    + '<td style="text-align:center" data-label="并发 / 签到"><div>' + conc + '</div><div style="margin-top:3px">' + checkin + '</div></td>'
+    + '<td style="text-align:center" data-label="并发 / 签到"><div>' + conc + '</div>' + hourlyHtml + '<div style="margin-top:3px">' + checkin + '</div></td>'
     + '<td style="text-align:center" data-label="出口">' + raccoonSlotSelectHtml(a) + '</td>'
     + '<td style="text-align:center;white-space:nowrap" data-label="权重">'
     +   '<select class="mini-select" title="权重越高，新会话分发越优先；保留会话粘性不变" onchange="raccoonSetWeight(&quot;' + uidSafe + '&quot;, this.value, this)">' + weightOpts + '</select></td>'
@@ -16921,11 +16940,14 @@ function renderRaccoonDisabled(r){
         until: "充值或调整阈值后恢复",
       });
     } else if(a.cooling){
+      const riskTxt = String(a.last_error || a.reason || "");
+      const isRisk = riskTxt.indexOf("200109") >= 0 || riskTxt.indexOf("200108") >= 0
+        || riskTxt.indexOf("非官方客户端") >= 0 || riskTxt.indexOf("异常调用") >= 0;
       rows.push({
         who: who,
         scope: "整账号",
-        kind: "上游限流",
-        reason: a.last_error || a.reason || "触发冷却",
+        kind: isRisk ? "账号风控" : "上游限流",
+        reason: riskTxt || "触发冷却",
         until: a.until || "到期自动恢复",
       });
     }
@@ -16955,6 +16977,7 @@ function renderRaccoonDisabled(r){
     return;
   }
   const badge = function(k){
+    if(k === "账号风控") return "bad";
     return (k === "上游限流" || k === "保留积分暂停") ? "warn"
       : (k === "本地停用" || k === "凭证失效" || k === "会话到顶" ? "bad" : "s");
   };
@@ -17275,6 +17298,23 @@ async function raccoonTestAll(btn){
     await loadRaccoonOverview(true);
   }catch(e){
     toast("测试失败: " + e.message, "bad");
+  }finally{
+    if(btn) btn.disabled = false;
+  }
+}
+
+async function raccoonClearCooldownAll(btn){
+  const scope = raccoonScopeUids();
+  if(!scope.uids.length){ toast("当前没有小浣熊账号", "warn"); return; }
+  const label = scope.selected ? ("已勾选的 " + scope.uids.length + " 个") : ("当前列表全部 " + scope.uids.length + " 个");
+  if(!confirm("确认清除" + label + "账号的冷却？\n\n注意：若账号处于 200109 账号级风控期，清冷却后立即重试会被上游续封。")) return;
+  if(btn) btn.disabled = true;
+  try{
+    const r = await postJSON("/raccoon/accounts/clear-cooldown", {uids: scope.uids});
+    toast((r && r.message) || "已清除冷却", "ok");
+    await loadRaccoonOverview(true);
+  }catch(e){
+    toast("清冷却失败: " + e.message, "bad");
   }finally{
     if(btn) btn.disabled = false;
   }
@@ -17671,6 +17711,7 @@ function renderRaccoonSettings(cfg){
     el.value = (value === 0 || value) ? value : fallback;
   };
   num("setRaccoonMaxConcurrent", cfg.max_concurrent, 2);
+  num("setRaccoonHourlyLimit", cfg.hourly_limit, 40);
   num("setRaccoonTimeout", cfg.timeout_seconds, 30);
   num("setRaccoonStreamTimeout", cfg.stream_timeout_seconds, 600);
   num("setRaccoonImageTimeout", cfg.image_timeout_seconds, 300);
@@ -17718,6 +17759,7 @@ async function saveRaccoonSettings(btn){
     include_upstream_hidden: !!(document.getElementById("setRaccoonIncludeHidden") || {}).checked,
     strip_temperature: !!(document.getElementById("setRaccoonStripTemp") || {}).checked,
     max_concurrent: parseInt(val("setRaccoonMaxConcurrent"), 10) || 2,
+    hourly_limit: Math.max(0, Math.min(50, parseInt(val("setRaccoonHourlyLimit"), 10) || 0)),
     timeout_seconds: parseFloat(val("setRaccoonTimeout")) || 30,
     stream_timeout_seconds: parseFloat(val("setRaccoonStreamTimeout")) || 600,
     image_timeout_seconds: parseFloat(val("setRaccoonImageTimeout")) || 300,
