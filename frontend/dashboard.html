@@ -10779,6 +10779,83 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
   #raccoonAccounts .acct-usage-sub{font-size:10px}
   #raccoonAccounts td[data-label="状态"] .badge{font-size:10px;padding:1px 5px;white-space:nowrap}
 }
+/* PATCHED-BY-OPS (2026-12-17): CodeArts / 小浣熊账号表对齐 WorkBuddy 账号页的
+   字号、列宽与信息层级（显示列、蓝色账号名、紧凑的活动列、错误原因悬浮）。 */
+@media (min-width:641px){
+  /* ---- CodeArts ---- */
+  #codeartsAccounts table.codearts-table{font-size:13px;min-width:1040px}
+  #codeartsAccounts table.codearts-table th{font-size:11px!important;white-space:normal!important;overflow-wrap:anywhere}
+  #codeartsAccounts table.codearts-table col.cc-check{width:32px}
+  #codeartsAccounts table.codearts-table col.cc-account{width:200px}
+  #codeartsAccounts table.codearts-table col.cc-status{width:84px}
+  #codeartsAccounts table.codearts-table col.cc-token{width:110px}
+  #codeartsAccounts table.codearts-table col.cc-egress{width:136px}
+  #codeartsAccounts table.codearts-table col.cc-credits{width:116px}
+  #codeartsAccounts table.codearts-table col.cc-conc{width:52px}
+  #codeartsAccounts table.codearts-table col.cc-checkin{width:76px}
+  #codeartsAccounts table.codearts-table col.cc-actions{width:244px}
+  #codeartsAccounts table.codearts-table td.cc-account{padding-left:10px!important;text-align:left}
+  #codeartsAccounts .cc-name{color:var(--accent);font-size:13px;font-weight:600}
+  #codeartsAccounts .cc-uid{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin-top:2px}
+  #codeartsAccounts .cc-chip-row{display:flex;flex-wrap:wrap;gap:3px 4px;justify-content:flex-start;margin:3px 0}
+  #codeartsAccounts .acct-actions-row button{font-size:11px}
+  #codeartsAccounts .badge,.codearts-table .note-chip{font-size:10.5px!important}
+
+  /* ---- Raccoon ---- */
+  #raccoonAccounts table.account-cards{font-size:13px;min-width:1180px!important}
+  #raccoonAccounts table.account-cards th{font-size:11px!important;white-space:normal!important;overflow-wrap:anywhere}
+  #raccoonAccounts table.account-cards col.rc-check{width:32px}
+  #raccoonAccounts table.account-cards col.rc-name{width:176px}
+  #raccoonAccounts table.account-cards col.rc-tags{width:150px}
+  #raccoonAccounts table.account-cards col.rc-status{width:88px}
+  #raccoonAccounts table.account-cards col.rc-activity{width:92px}
+  #raccoonAccounts table.account-cards col.rc-egress{width:130px}
+  #raccoonAccounts table.account-cards col.rc-weight{width:54px}
+  #raccoonAccounts table.account-cards col.rc-reserve{width:64px}
+  #raccoonAccounts table.account-cards col.rc-credits{width:116px}
+  #raccoonAccounts table.account-cards col.rc-usage{width:84px}
+  #raccoonAccounts table.account-cards col.rc-actions{width:240px}
+  #raccoonAccounts table.account-cards th:nth-child(2),
+  #raccoonAccounts table.account-cards tbody tr:not(.cool-row) td:nth-child(2){left:32px}
+  #raccoonAccounts table.account-cards th:nth-child(3),
+  #raccoonAccounts table.account-cards tbody tr:not(.cool-row) td:nth-child(3){left:208px}
+  #raccoonAccounts table.account-cards td[data-label="账号"]{padding-left:10px!important;text-align:left}
+  #raccoonAccounts .rc-acct-name{display:inline-block;background:none;border:none;padding:0;color:var(--accent);
+    font:inherit;font-weight:600;font-size:13px;cursor:default;text-align:left;white-space:nowrap;
+    max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  #raccoonAccounts .rc-acct-meta{font-size:10.5px;color:var(--dim);line-height:1.35;margin-top:2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #raccoonAccounts .rc-dev-warn{font-size:10.5px;color:var(--warn);line-height:1.3;margin-top:2px}
+  #raccoonAccounts .rc-err{font-size:10.5px;color:var(--dim);line-height:1.25;word-break:break-all;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #raccoonAccounts .acct-chip-row{gap:3px 4px}
+  #raccoonAccounts .acct-chip-row > .note-chip,
+  #raccoonAccounts .acct-chip-row > .badge{font-size:10.5px!important}
+  #raccoonAccounts .acct-actions-row button{font-size:11px}
+  #raccoonAccounts .acct-usage-sub{font-size:10.5px}
+
+  /* ---- 表头「显示列」：与 WorkBuddy #accounts.hide-col-* 同机制 ---- */
+  #raccoonAccounts.rc-hide-3 :is(col,th,td:not([colspan])):nth-child(3),
+  #raccoonAccounts.rc-hide-4 :is(col,th,td:not([colspan])):nth-child(4),
+  #raccoonAccounts.rc-hide-5 :is(col,th,td:not([colspan])):nth-child(5),
+  #raccoonAccounts.rc-hide-6 :is(col,th,td:not([colspan])):nth-child(6),
+  #raccoonAccounts.rc-hide-7 :is(col,th,td:not([colspan])):nth-child(7),
+  #raccoonAccounts.rc-hide-8 :is(col,th,td:not([colspan])):nth-child(8),
+  #raccoonAccounts.rc-hide-9 :is(col,th,td:not([colspan])):nth-child(9),
+  #raccoonAccounts.rc-hide-10 :is(col,th,td:not([colspan])):nth-child(10){display:none!important}
+  #codeartsAccounts.cc-hide-3 :is(col,th,td:not([colspan])):nth-child(3),
+  #codeartsAccounts.cc-hide-4 :is(col,th,td:not([colspan])):nth-child(4),
+  #codeartsAccounts.cc-hide-5 :is(col,th,td:not([colspan])):nth-child(5),
+  #codeartsAccounts.cc-hide-6 :is(col,th,td:not([colspan])):nth-child(6),
+  #codeartsAccounts.cc-hide-7 :is(col,th,td:not([colspan])):nth-child(7),
+  #codeartsAccounts.cc-hide-8 :is(col,th,td:not([colspan])):nth-child(8){display:none!important}
+}
+#chooseRaccoonCols,#chooseCodeartsCols{display:none}
+html[data-ui="next"] #raccoonAccountsBody #chooseRaccoonCols,
+html[data-ui="next"] #codeartsAccountsSection #chooseCodeartsCols{display:inline-flex;gap:4px}
+html[data-ui="next"] #raccoonAccountsBody #chooseRaccoonCols.is-custom,
+html[data-ui="next"] #codeartsAccountsSection #chooseCodeartsCols.is-custom{
+  background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -11563,6 +11640,7 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
         <option value="relogin">需重新登录</option>
         <option value="attention">需关注</option>
       </select>
+      <button type="button" id="chooseCodeartsCols" class="sec mini" aria-haspopup="dialog">显示列</button>
       <span class="console-filter-count" id="codeartsFilterCount">全部账号</span>
       <button type="button" class="sec mini" onclick="clearCodeartsFilters()">清除筛选</button>
     </div>
@@ -11621,6 +11699,7 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
         <option value="unbound">未绑定设备</option>
         <option value="reserve">保留积分暂停</option>
       </select>
+      <button type="button" id="chooseRaccoonCols" class="sec mini" aria-haspopup="dialog">显示列</button>
       <span class="console-filter-count" id="raccoonFilterCount">全部账号</span>
       <button type="button" class="sec mini" onclick="clearRaccoonFilters()">清除筛选</button>
     </div>
@@ -11641,7 +11720,7 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
         <button class="sec" onclick="loadRaccoonOverview(true)">刷新</button>
         <button class="sec tb-more-toggle" id="btnRaccoonMore" aria-expanded="false"
                 aria-controls="raccoonAdvancedTools" onclick="toggleRaccoonAdvanced(this)"
-                title="展开 / 收起批量操作"><span class="tb-more-chev" aria-hidden="true"></span></button>
+                title="展开 / 收起批量操作"><span>批量操作</span><span class="tb-more-chev" aria-hidden="true"></span></button>
       </div>
       <div class="tb-advanced is-collapsed" id="raccoonAdvancedTools">
         <div class="tb-group tb-raccoon-bulk">
@@ -15827,7 +15906,7 @@ function renderCodeartsAccounts(r){
   }
   const nSel = Object.keys(CODEARTS_SELECTED).length;
   const allChecked = nSel > 0 && nSel === accounts.length;
-  let html = '<div class="table-wrap"><table class="codearts-table"><colgroup>'
+  let html = '<div class="table-wrap"><table id="codeartsAccountsTable" class="codearts-table"><colgroup>'
     + '<col class="cc-check"><col class="cc-account"><col class="cc-status"><col class="cc-token"><col class="cc-egress">'
     + '<col class="cc-credits"><col class="cc-conc"><col class="cc-checkin"><col class="cc-actions">'
     + '</colgroup>'
@@ -15840,8 +15919,8 @@ function renderCodeartsAccounts(r){
     const uidSafe = esc(String(a.uid || "").replace(/[^\w.@-]/g, ""));
     const name = escapeHtml(a.nickname || a.user_name || a.uid || "");
     const note = a.note
-      ? '<div style="font-size:10.5px;color:var(--dim);line-height:1.4">备注：' + escapeHtml(a.note) + '</div>'
-      : '';
+      ? '<div class="cc-chip-row"><span class="note-chip has" title="点击编辑备注" onclick="codeartsEditNote(\'' + uidSafe + '\')">' + escapeHtml(a.note) + '</span></div>'
+      : '<div class="cc-chip-row"><span class="note-chip" title="点击添加备注" onclick="codeartsEditNote(\'' + uidSafe + '\')">+ 备注</span></div>';
     let status = '<span class="badge ok mini">正常</span>';
     if(a.disabled) status = '<span class="badge bad mini" title="' + escapeHtml(a.reason || '') + '">已停用</span>';
     else if(a.needs_relogin) status = '<span class="badge bad mini" title="' + escapeHtml(a.reason || '') + '">需重新登录</span>';
@@ -15893,13 +15972,12 @@ function renderCodeartsAccounts(r){
     ];
     const actionsHtml = '<div class="acct-actions-col"><div class="acct-actions-row">' + row1.join("")
       + '</div><div class="acct-actions-row">' + row2.join("") + '</div></div>';
-    const uidHtml = uid.length > 24 ? (uid.slice(0, 16) + '<br>' + uid.slice(16)) : uid;
     const checked = CODEARTS_SELECTED[a.uid] ? ' checked' : '';
     html += '<tr><td class="acct-check" style="text-align:center">'
       + '<input type="checkbox" class="acct-sel"' + checked
       + ' onchange="toggleCodeartsSelection(this,\'' + uidSafe + '\')" title="勾选后批量操作只作用于这些账号"></td>'
-      + '<td class="cc-account"><b class="cc-name" title="' + name + '">' + name + '</b>' + note
-      + '<div class="mono" style="color:var(--dim);font-size:10.5px;line-height:1.3" title="' + uid + '">' + uidHtml + '</div></td>'
+      + '<td class="cc-account"><b class="cc-name" data-tip="UID：' + esc(String(a.uid || '')) + (expRaw ? ' · 到期：' + esc(expRaw) : '') + '">' + name + '</b>' + note
+      + '<div class="mono cc-uid" style="color:var(--dim);font-size:10.5px;line-height:1.3" title="' + uid + '">' + uid + '</div></td>'
       + '<td style="text-align:center">' + status + reason + '</td>'
       + '<td class="cc-token">' + token + '</td>'
       + '<td style="text-align:center">' + codeartsSlotSelectHtml(a) + '</td>'
@@ -15910,6 +15988,7 @@ function renderCodeartsAccounts(r){
   });
   html += '</tbody></table></div>';
   box.innerHTML = html;
+  if(typeof applyTableSort === "function") applyTableSort("codeartsAccountsTable");
   const selAll = document.getElementById("codeartsSelAll");
   if(selAll && nSel > 0 && !allChecked) selAll.indeterminate = true;
 }
@@ -16672,13 +16751,20 @@ function raccoonAccountRowHtml(a){
   if(a.session_capped) status += ' <span class="badge warn mini" title="IAM 30天会话上限">会话到顶</span>';
   const expRaw = a.expires_at ? String(a.expires_at).replace("T", " ") : "";
   const expShort = expRaw ? expRaw.slice(5, 16) : "";
-  const token = escapeHtml(a.token_remaining || "—")
-    + (expShort ? '<div class="mono" style="font-size:10px;color:var(--dim);line-height:1.3" title="' + escapeHtml(expRaw) + '">' + escapeHtml(expShort) + '</div>' : "");
-  const devLine = a.device_bound === "bound"
-    ? '<div style="font-size:11px;color:var(--accent2)">可信设备已绑定</div>'
-    : (a.device_bound === "unbound"
-      ? '<div style="font-size:11px;color:var(--warn)">未绑定设备（每日300分需绑定）</div>'
-      : "");
+  const uidTip = "UID：" + uidRaw
+    + (expRaw ? " · 到期：" + expRaw : "")
+    + (a.token_remaining ? " · 剩余 " + a.token_remaining : "")
+    + (a.device_bound === "bound" ? " · 可信设备已绑定"
+      : (a.device_bound === "unbound" ? " · 未绑定设备（每日300分需绑定）" : ""));
+  const metaParts = [];
+  if(expShort) metaParts.push("到期：" + esc(expShort));
+  if(a.token_remaining) metaParts.push("剩 " + esc(String(a.token_remaining)));
+  const metaLine = metaParts.length
+    ? '<div class="rc-acct-meta" title="' + esc(uidTip) + '">' + metaParts.join(" · ") + '</div>'
+    : "";
+  const devLine = a.device_bound === "unbound"
+    ? '<div class="rc-dev-warn">未绑定设备</div>'
+    : "";
   const cred = a.credits;
   let creditsHtml;
   if(cred && cred.remain != null){
@@ -16716,7 +16802,7 @@ function raccoonAccountRowHtml(a){
       + '</div>';
   }
   const deny = Array.isArray(a.disabled_models) ? a.disabled_models : [];
-  const nameRowHtml = '<div class="acct-name-row"><span class="acct-name"><b>' + name + '</b></span></div>';
+  const nameRowHtml = '<div class="acct-name-row"><button type="button" class="acct-name rc-acct-name" data-tip="' + esc(uidTip) + '">' + name + '</button></div>';
   const chipsHtml = '<div class="acct-chip-row">'
     + '<span class="acct-state-mobile">' + status + '</span>'
     + (a.group
@@ -16752,9 +16838,15 @@ function raccoonAccountRowHtml(a){
   const hourlyHtml = hourlyLimit > 0
     ? '<div style="font-size:11px;color:' + hourlyCls + '" title="滚动 1 小时成功调用 ' + hourlyUsed + ' / 预算 ' + hourlyLimit + ' 次（上游约 50 次触发风控）">1h: ' + hourlyUsed + '/' + hourlyLimit + '</div>'
     : "";
-  let checkin = "—";
-  if(a.checkin && a.checkin.ok) checkin = '<span class="badge ok mini">已签到</span>';
-  else if(a.checkin && a.checkin.message) checkin = '<span style="font-size:11px;color:var(--dim)">' + escapeHtml(a.checkin.message) + '</span>';
+  let checkin = '<span style="font-size:11px;color:var(--dim)">—</span>';
+  if(a.checkin && a.checkin.ok){
+    const atRaw = a.checkin.checked_at ? String(a.checkin.checked_at).replace("T", " ") : "";
+    const atShort = atRaw ? atRaw.slice(11, 16) : "";
+    checkin = '<span class="badge ok mini" title="' + escapeHtml(a.checkin.message || '') + '">已签到</span>'
+      + (atShort ? '<div class="mono" style="font-size:9.5px;color:var(--dim);line-height:1.25">' + escapeHtml(atShort) + '</div>' : '');
+  } else if(a.checkin && a.checkin.message){
+    checkin = '<span class="badge warn mini" title="' + escapeHtml(a.checkin.message) + '">未签到</span>';
+  }
   const row1 = [
     a.disabled
       ? '<button class="sec mini" onclick="raccoonAccountAction(\'enable\',\'' + uidSafe + '\')">启用</button>'
@@ -16782,12 +16874,10 @@ function raccoonAccountRowHtml(a){
     +   ' onchange="toggleRaccoonSelection(this)" onclick="event.stopPropagation()" title="勾选后批量操作只作用于这些账号">'
     + '</td>'
     + '<td data-label="账号">'
-    +   nameRowHtml
-    +   '<div class="mono" style="color:var(--dim);font-size:11px">' + uid + '</div>'
-    +   '<div class="mono" style="font-size:11px">' + token + '</div>' + devLine + '</td>'
+    +   nameRowHtml + metaLine + devLine + '</td>'
     + '<td style="text-align:center" data-label="标签">' + chipsHtml + '</td>'
-    + '<td style="text-align:center" data-label="状态">' + status + (a.reason ? '<div style="font-size:11px;color:var(--dim)">' + escapeHtml(a.reason) + '</div>' : '') + '</td>'
-    + '<td style="text-align:center" data-label="并发 / 签到"><div>' + conc + '</div>' + hourlyHtml + '<div style="margin-top:3px">' + checkin + '</div></td>'
+    + '<td style="text-align:center" data-label="状态">' + status + (a.reason ? '<div class="rc-err" title="' + escapeHtml(a.reason) + '">' + escapeHtml(a.reason) + '</div>' : '') + '</td>'
+    + '<td style="text-align:center" data-label="活动"><div>' + checkin + '</div><div style="margin-top:3px">' + conc + '</div>' + hourlyHtml + '</td>'
     + '<td style="text-align:center" data-label="出口">' + raccoonSlotSelectHtml(a) + '</td>'
     + '<td style="text-align:center;white-space:nowrap" data-label="权重">'
     +   '<select class="mini-select" title="权重越高，新会话分发越优先；保留会话粘性不变" onchange="raccoonSetWeight(&quot;' + uidSafe + '&quot;, this.value, this)">' + weightOpts + '</select></td>'
@@ -16858,7 +16948,7 @@ function renderRaccoonAccounts(r){
   const usable = list.filter(function(a){ return !a.disabled; }).length;
   const filterCount = document.getElementById("raccoonFilterCount");
   if(filterCount) filterCount.textContent = "显示 " + list.length + " / " + allAccounts.length + " 个账号";
-  if(count) count.textContent = list.length ? ("（小浣熊共 " + list.length + " 个，启用 " + usable + " 个）") : "";
+  if(count) count.textContent = list.length ? ("（共 " + list.length + " 个，启用 " + usable + " 个）") : "";
   if(!box) return;
   if(!allAccounts.length){
     clearRaccoonSelection();
@@ -16885,7 +16975,7 @@ function renderRaccoonAccounts(r){
       + '<th>账号</th>'
       + '<th style="text-align:center">标签</th>'
       + '<th style="text-align:center">状态</th>'
-      + '<th style="text-align:center">并发 / 签到</th>'
+      + '<th style="text-align:center" title="今日签到、当前并发与滚动 1 小时调用预算">活动</th>'
       + '<th style="text-align:center">出口</th>'
       + '<th style="text-align:center">权重</th>'
       + '<th style="text-align:center">保留积分</th>'
@@ -19672,6 +19762,7 @@ const SORT_COL_KINDS = {
                      'num', 'num', 'num', 'num', 'num'],
   accounts:         [null, 'text', 'text', 'text', 'text', 'text', null, null, 'num', 'num', 'num', null],
   raccoonAccountsTable: [null, 'text', 'text', 'text', 'text', null, null, 'num', 'num', 'num', null],
+  codeartsAccountsTable: [null, 'text', 'text', 'text', null, 'num', 'num', 'text', null],
   // 名称 / 代理地址是 <input>（textContent 恒为空串，按它排等于没排）、启用是复选框、
   // 操作是按钮列——登记成 null，别让表头挂上一个点了没反应的箭头。
   slotList:         [null, null, 'text', null, 'num', null],
@@ -35807,7 +35898,7 @@ if (typeof SORT_DENY_TABLES !== 'undefined' && SORT_DENY_TABLES && SORT_DENY_TAB
   var NEXT_META = {
     overview: { title: '总览', desc: '出口、账号健康和最近请求一屏看完。' },
     gateway: { title: '模型目录', desc: '模型目录、能力、思考档位与在售倍率。' },
-    accounts: { title: '账号', desc: 'WorkBuddy 与 CodeArts 账号、积分与出口绑定。' },
+    accounts: { title: '账号', desc: 'WorkBuddy、CodeArts 与小浣熊账号、积分与出口绑定。' },
     api: { title: '接入', desc: '管理模型调用 Key、外部账号接口、调用记录和接口文档。' },
     analytics: { title: '用量', desc: 'Token、请求、缓存、成本和剩余额度。' },
     tasks: { title: '自动化任务', desc: '后台调度器、每日任务、一次性福利与签到活跃记录。' },
@@ -38633,6 +38724,32 @@ function groupLogAlerts(entries){
   </div>
   <div class="pulse-head"><button type="button" id="essentialCols">常用列</button><button type="button" class="sec" id="allCols">全部列</button></div>
 </dialog>
+<dialog id="raccoonColumnDialog" aria-labelledby="raccoonColumnTitle">
+  <div class="pulse-head"><h2 id="raccoonColumnTitle">小浣熊显示列</h2><form method="dialog"><button class="sec" autofocus>关闭</button></form></div>
+  <small>仅影响桌面端显示</small>
+  <div id="raccoonColumnChoices">
+    <label><input type="checkbox" value="3" checked><span>标签</span></label>
+    <label><input type="checkbox" value="5" checked><span>活动</span></label>
+    <label><input type="checkbox" value="6" checked><span>出口</span></label>
+    <label><input type="checkbox" value="7" checked><span>权重</span></label>
+    <label><input type="checkbox" value="8" checked><span>保留积分</span></label>
+    <label><input type="checkbox" value="10" checked><span>用量</span></label>
+  </div>
+  <div class="pulse-head"><button type="button" id="raccoonEssentialCols">常用列</button><button type="button" class="sec" id="raccoonAllCols">全部列</button></div>
+</dialog>
+<dialog id="codeartsColumnDialog" aria-labelledby="codeartsColumnTitle">
+  <div class="pulse-head"><h2 id="codeartsColumnTitle">CodeArts 显示列</h2><form method="dialog"><button class="sec" autofocus>关闭</button></form></div>
+  <small>仅影响桌面端显示</small>
+  <div id="codeartsColumnChoices">
+    <label><input type="checkbox" value="3" checked><span>状态</span></label>
+    <label><input type="checkbox" value="4" checked><span>Token</span></label>
+    <label><input type="checkbox" value="5" checked><span>出口</span></label>
+    <label><input type="checkbox" value="6" checked><span>积分</span></label>
+    <label><input type="checkbox" value="7" checked><span>并发</span></label>
+    <label><input type="checkbox" value="8" checked><span>签到</span></label>
+  </div>
+  <div class="pulse-head"><button type="button" id="codeartsEssentialCols">常用列</button><button type="button" class="sec" id="codeartsAllCols">全部列</button></div>
+</dialog>
 <script>
 function quickMatches(items, query){
   const terms = query.toLowerCase().trim().split(/\s+/);
@@ -38812,6 +38929,57 @@ function quickMatches(items, query){
   };
 })();
 
+</script>
+<script>
+/* CodeArts / 小浣熊账号表的「显示列」选择器（与 WorkBuddy #accounts 的列选择同机制）。 */
+(function(){
+  function setupColumnChooser(opts){
+    const box = document.getElementById(opts.boxId);
+    const dlg = document.getElementById(opts.dialogId);
+    const btn = document.getElementById(opts.btnId);
+    if(!box || !dlg || !btn) return;
+    const choicesEl = document.getElementById(opts.choicesId);
+    if(!choicesEl) return;
+    const choices = Array.from(choicesEl.querySelectorAll('input'));
+    function apply(hidden){
+      choices.forEach(function(c){ c.checked = hidden.indexOf(c.value) < 0; });
+      opts.columns.forEach(function(n){
+        box.classList.toggle(opts.prefix + n, hidden.indexOf(String(n)) >= 0);
+      });
+      btn.classList.toggle('is-custom', hidden.length > 0);
+    }
+    let hidden = [];
+    try {
+      const raw = JSON.parse(localStorage.getItem(opts.storageKey));
+      if(Array.isArray(raw)) hidden = raw.map(String);
+    } catch(e){}
+    apply(hidden);
+    function choose(list){
+      apply(list);
+      try { localStorage.setItem(opts.storageKey, JSON.stringify(list)); } catch(e){}
+    }
+    btn.onclick = function(){ dlg.showModal(); };
+    choicesEl.onchange = function(){
+      choose(choices.filter(function(c){ return !c.checked; }).map(function(c){ return c.value; }));
+    };
+    const ess = document.getElementById(opts.essentialId);
+    if(ess) ess.onclick = function(){ choose(opts.essentialHidden.slice()); };
+    const all = document.getElementById(opts.allId);
+    if(all) all.onclick = function(){ choose([]); };
+  }
+  setupColumnChooser({
+    boxId: 'raccoonAccounts', dialogId: 'raccoonColumnDialog', btnId: 'chooseRaccoonCols',
+    choicesId: 'raccoonColumnChoices', prefix: 'rc-hide-', storageKey: 'wb.raccoon.hiddenColumns',
+    columns: [3,4,5,6,7,8,9,10], essentialId: 'raccoonEssentialCols', allId: 'raccoonAllCols',
+    essentialHidden: ['3','5','7','8','10'],
+  });
+  setupColumnChooser({
+    boxId: 'codeartsAccounts', dialogId: 'codeartsColumnDialog', btnId: 'chooseCodeartsCols',
+    choicesId: 'codeartsColumnChoices', prefix: 'cc-hide-', storageKey: 'wb.codearts.hiddenColumns',
+    columns: [3,4,5,6,7,8], essentialId: 'codeartsEssentialCols', allId: 'codeartsAllCols',
+    essentialHidden: ['4','5','6','7','8'],
+  });
+})();
 </script>
 <script>
 <!--wb-panel:selftest.js-->

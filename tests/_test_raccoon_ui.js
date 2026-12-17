@@ -56,6 +56,14 @@ assert.ok(script.includes('a.model_cooldowns') && script.includes('a.rpm_1m'),
   '小浣熊账号表缺少模型冷却或 1m RPM 展示');
 assert.ok(html.includes('id="setRaccoonPricingEstimate"'), '缺少设置页小浣熊估价开关');
 assert.ok(html.includes('id="setRaccoonHourlyLimit"'), '缺少设置页小浣熊小时调用预算输入框');
+assert.ok(html.includes('id="chooseRaccoonCols"') && html.includes('id="raccoonColumnDialog"'),
+  '小浣熊账号区缺少「显示列」按钮/弹窗');
+assert.ok(html.includes('id="chooseCodeartsCols"') && html.includes('id="codeartsColumnDialog"'),
+  'CodeArts 账号区缺少「显示列」按钮/弹窗');
+assert.ok(script.includes('rc-acct-name') && script.includes('rc-acct-meta') && script.includes('rc-err'),
+  '小浣熊账号行缺少对齐 WorkBuddy 的账号名/元信息/错误原因样式');
+assert.ok(script.includes('rc-hide-') && script.includes('wb.raccoon.hiddenColumns'),
+  '小浣熊「显示列」缺少隐藏列类或本地持久化');
 assert.ok(script.includes('hourly_limit: Math.max(0, Math.min(50'), '保存小浣熊设置未提交 hourly_limit');
 assert.ok(script.includes('num("setRaccoonHourlyLimit", cfg.hourly_limit, 40)'), '设置页未回填 hourly_limit');
 assert.ok(html.includes('<option value="cooling">冷却中</option>'), '状态筛选缺少「冷却中」');
