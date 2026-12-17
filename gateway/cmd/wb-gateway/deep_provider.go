@@ -227,8 +227,16 @@ func (g *gateway) deepProvider(w http.ResponseWriter, r *http.Request, account d
 		if logSnippet != "" {
 			log.Printf("Go provider %s HTTP %d (uid=%s model=%s): %s", realm, status, account.UID, model, logSnippet)
 		}
-		if realm == "raccoon" && (errCode == "200109" || strings.Contains(string(rawErrBody), "200109")) && g.deep != nil && g.deep.pool != nil {
-			g.deep.pool.CooldownAccount(account.UID, 2*time.Hour)
+		if realm == "raccoon" && (errCode == "200109" || errCode == "200108" || strings.Contains(string(rawErrBody), "200109")) && g.deep != nil && g.deep.pool != nil {
+			// Account-level risk control, not a normal rate limit: retries are
+			// counted as new abnormal calls and extend the ban. Park the whole
+			// account and never probe during the window. 200109's wording is
+			// "几小时" (>=4h), 200108 is measured at 12h.
+			delay := 4 * time.Hour
+			if errCode == "200108" {
+				delay = 12 * time.Hour
+			}
+			g.deep.pool.CooldownAccount(account.UID, delay)
 		}
 		if status < 400 || status > 599 {
 			status = 502
@@ -333,6 +341,8 @@ func providerHeaders(h http.Header, realm, uid string, payload, body providerObj
 		}
 	case "raccoon":
 		h.Set("Cache-Control", "no-cache")
+		h.Set("Accept", "application/json")
+		raccoonRequestHeaders(h, uid, payload, body)
 		if title := strings.TrimSpace(strings.NewReplacer("\r", " ", "\n", " ").Replace(chatString(body["title"]))); title != "" {
 			h.Set("X-Raccoon-Title", strings.ReplaceAll(url.QueryEscape(title), "+", "%20"))
 		}

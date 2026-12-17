@@ -734,6 +734,52 @@ class RaccoonNativeTests(unittest.TestCase):
         self.assertIn("Mozilla/5.0", R.USER_AGENT)
         self.assertIn("Electron/", R.USER_AGENT)
 
+    def test_chat_full_sdk_fingerprint_and_session_ids(self):
+        """chat 必须带官方桌面端三组指纹：SDK、桌面身份、Session/Turn。"""
+        cfg = R.save_config(self.accounts_dir, {"enabled": True})
+        h = R._sdk_client_headers(cfg)
+        self.assertEqual(h["User-Agent"], "AsyncOpenAI/Python 2.8.0")
+        self.assertEqual(h["X-Stainless-Lang"], "python")
+        self.assertEqual(h["X-Stainless-Package-Version"], "2.8.0")
+        self.assertEqual(h["x-client-name"], "@raccoon/office-desktop")
+        self.assertEqual(h["x-client-channel"], "official")
+        self.assertNotIn("X-Client-Device-ID", h)
+
+        body = {"messages": [{"role": "user", "content": "same-conversation"}]}
+        s1 = R._conversation_session_id("u1", body)
+        s2 = R._conversation_session_id("u1", body)
+        self.assertEqual(s1, s2)
+        self.assertTrue(s1.startswith("sess-0-"))
+        s3 = R._conversation_session_id("u1", {"messages": [{"role": "user", "content": "another"}]})
+        self.assertNotEqual(s1, s3)
+        s4 = R._conversation_session_id("u2", body)
+        self.assertNotEqual(s1, s4)
+
+    def test_risk_control_cooldown_and_keepalive_skip(self):
+        """200109 整号冷却 >=4h，200108 >=12h，普通 429 不受影响。"""
+        cfg = R.save_config(self.accounts_dir, {"enabled": True, "credits_auto_claim": False})
+        R.import_credentials(cfg, {"input": json.dumps({"uid": "rc-risk", "access_token": make_jwt("rc-risk", exp_offset=7200)})})
+        pool = R.pool_for(cfg["accounts_dir"], trigger_auto=False)
+        acct = pool.accounts[0]
+        acct.cool_until = 0.0
+        delay = pool.note_rate_limit(acct, "检测到异常调用或非官方客户端访问，账号已临时限制使用 [200109]")
+        self.assertGreaterEqual(delay, 4 * 3600)
+        self.assertGreaterEqual(acct.cool_until, time.time() + 4 * 3600 - 5)
+        other = pool.accounts[0]
+        other.cool_until = 0.0
+        delay = pool.note_rate_limit(other, "存在异常调用 [200108]")
+        self.assertGreaterEqual(delay, 12 * 3600)
+        # keepalive 冷却期内不发起网络动作
+        result = R.keepalive(cfg)
+        self.assertEqual(result["refreshed"], 0)
+
+    def test_risk_control_code_classifier(self):
+        self.assertEqual(R._risk_control_code('{"code":200109,"message":"x"}'), "200109")
+        self.assertEqual(R._risk_control_code('{"error":{"code":"200108"}}'), "200108")
+        self.assertEqual(R._risk_control_code("检测到异常调用或非官方客户端访问"), "200109")
+        self.assertEqual(R._risk_control_code("user_model_rate_limited"), "")
+        self.assertEqual(R._risk_control_code("普通文本提到 code 200999"), "")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

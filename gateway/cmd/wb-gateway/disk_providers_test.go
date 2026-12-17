@@ -331,6 +331,13 @@ func TestDiskProvidersRaccoonError200109AndFailover(t *testing.T) {
 		if r.Header.Get("Connection") == "close" {
 			closedSeen = true
 		}
+		if r.Header.Get("X-RACCOON-Session-ID") == "" || r.Header.Get("X-RACCOON-Turn-ID") == "" ||
+			!strings.HasPrefix(r.Header.Get("User-Agent"), "AsyncOpenAI/Python") ||
+			r.Header.Get("X-Stainless-Lang") != "python" {
+			w.WriteHeader(http.StatusBadRequest)
+			io.WriteString(w, "incomplete raccoon client fingerprint")
+			return
+		}
 		if strings.Contains(r.Header.Get("Authorization"), "fixture-rc-bad") || (failFirst && strings.Contains(r.Header.Get("Authorization"), "fixture-rc-1")) {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusTooManyRequests)

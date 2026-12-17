@@ -18,10 +18,12 @@ import hmac
 import io
 import json
 import os
+import platform
 import random
 import re
 import secrets
 import socket
+import sys
 import threading
 import time
 import urllib.error
@@ -94,6 +96,85 @@ DEFAULT_USER_AGENT = (
     "Electron/33.2.0 Safari/537.36"
 )
 USER_AGENT = (os.environ.get("WB_RACCOON_USER_AGENT") or "").strip() or DEFAULT_USER_AGENT
+
+#: 官方桌面端 SDK 指纹（agent2api client_identity.rs / conversation.rs，SDK 2.8.0）。
+#: 网关按「Python SDK + 桌面身份 + 每轮 Session/Turn ID」三组一致性判断客户端。
+SDK_VERSION = "2.8.0"
+PYTHON_VERSION = "3.12.13"
+CHAT_USER_AGENT = "AsyncOpenAI/Python " + SDK_VERSION
+#: 账号级风控 200108/200109 是整号定性，重试会续封；不是普通限流。
+RISK_CONTROL_COOLDOWNS = {"200108": 12 * 3600.0, "200109": 4 * 3600.0}
+SESSION_ID_TTL = 2 * 3600.0
+SESSION_ID_CAP = 256
+_SESSION_IDS = {}
+_SESSION_IDS_LOCK = threading.Lock()
+
+
+def _conversation_session_id(uid, body):
+    """同一会话稳定的 sess-0-xxxxxxxx（首条 user 消息派生，2h TTL）。
+
+    账号轮询仍按池内策略进行，只让头部指纹呈现官方桌面端的会话形态。
+    """
+    first_user = None
+    try:
+        for m in (body or {}).get("messages") or []:
+            if isinstance(m, dict) and m.get("role") == "user":
+                first_user = json.dumps(m, ensure_ascii=False, sort_keys=True)
+                break
+    except Exception:
+        first_user = None
+    key = "%s|%s" % (uid, first_user or "default")
+    now = time.time()
+    with _SESSION_IDS_LOCK:
+        entry = _SESSION_IDS.get(key)
+        if entry and now - entry[1] < SESSION_ID_TTL:
+            _SESSION_IDS[key] = (entry[0], now)
+            return entry[0]
+        if len(_SESSION_IDS) >= SESSION_ID_CAP:
+            oldest = min(_SESSION_IDS.items(), key=lambda kv: kv[1][1])
+            _SESSION_IDS.pop(oldest[0], None)
+        sid = "sess-0-" + secrets.token_hex(4)
+        _SESSION_IDS[key] = (sid, now)
+        return sid
+
+
+def _sdk_client_headers(config=None):
+    """官方桌面端 chat 的完整客户端指纹（不含会话头）。"""
+    h = _client_headers(config)
+    os_name = {"darwin": "MacOS", "win32": "Windows"}.get(sys.platform, "Linux")
+    arch = "arm64" if platform.machine().lower() in ("arm64", "aarch64") else "x64"
+    if sys.platform == "win32" and platform.machine().lower() in ("amd64", "x86_64"):
+        arch = "other:amd64"
+    h.update({
+        "User-Agent": CHAT_USER_AGENT,
+        "X-Stainless-Lang": "python",
+        "X-Stainless-Package-Version": SDK_VERSION,
+        "X-Stainless-OS": os_name,
+        "X-Stainless-Arch": arch,
+        "X-Stainless-Runtime": "CPython",
+        "X-Stainless-Runtime-Version": PYTHON_VERSION,
+        "X-Stainless-Async": "async:asyncio",
+        "X-Stainless-Retry-Count": "0",
+        "X-Stainless-Read-Timeout": "600.0",
+        "X-Client-OS-Version": "10.0.26100",
+    })
+    # 官方 chat 路径不把控制面的 device id 混进 SDK 指纹。
+    h.pop("X-Client-Device-ID", None)
+    h.pop("x-client-device-id", None)
+    return h
+
+
+def _risk_control_code(text):
+    """仅认业务码与官方两种措辞；只在 403/429 或错误帧场景由调用方判断。"""
+    raw = str(text or "")
+    if "200108" in raw:
+        return "200108"
+    if "200109" in raw:
+        return "200109"
+    for phrase in ("存在异常调用", "检测到异常调用", "非官方客户端"):
+        if phrase in raw:
+            return "200109"
+    return ""
 
 #: 续期返回的票短于 5 分钟即判定为 30 天 IAM 会话到顶（防止续期风暴）。
 SESSION_CAP_WINDOW = 300.0
@@ -1471,6 +1552,13 @@ class RaccoonPool(object):
     def note_rate_limit(self, acct, message, model=""):
         now = time.time()
         acct.last_error = str(message or "")[:200]
+        risk = _risk_control_code(message)
+        if risk:
+            # 整号风控：冷却期内停止一切上游试探（重试会被记为新异常并续封）。
+            acct.cool_until = max(acct.cool_until, now + RISK_CONTROL_COOLDOWNS[risk])
+            acct.rate_err_count = min(acct.rate_err_count + 1, RATE_ERR_CAP)
+            self.save_state()
+            return RISK_CONTROL_COOLDOWNS[risk]
         acct.rate_err_count = min(acct.rate_err_count + 1, RATE_ERR_CAP)
         acct.record_429(now)
         base = float(self.config.get("soft_cooldown_seconds", SOFT_COOLDOWN))
@@ -3178,12 +3266,16 @@ def _safe_header_title(title):
 def _client_chat_once(acct, body, cfg, requested_model, turn_title=""):
     url = LLM_BASE + EP_CHAT
     headers = _auth_headers(acct, cfg)
+    # 官方桌面端完整指纹：SDK + 会话 ID 必须成组出现，否则被判非官方客户端。
+    headers.update(_sdk_client_headers(cfg))
     headers.update({
         "Content-Type": "application/json",
-        "Accept": "*/*",
+        "Accept": "application/json",
         "Cache-Control": "no-cache",
         "Accept-Encoding": "identity",
-        "User-Agent": USER_AGENT,
+        "X-RACCOON-Session-ID": _conversation_session_id(acct.uid, body),
+        "X-RACCOON-Turn-ID": str(uuid.uuid4()),
+        "X-RACCOON-Call-Kind": "main",
     })
     if turn_title:
         safe_title = _safe_header_title(turn_title)
@@ -4253,7 +4345,11 @@ def keepalive(config, uids=None):
         ]
     random.shuffle(accounts)
     attempted = 0
+    now = time.time()
     for acct in accounts:
+        # 账号级风控冷却期内不做任何网络动作（含 token 续期）。
+        if float(getattr(acct, "cool_until", 0.0) or 0.0) > now:
+            continue
         needs_net = (not acct.session_capped()
                      and acct.can_refresh()
                      and acct.needs_refresh(skew))
