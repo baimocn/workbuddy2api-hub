@@ -1011,6 +1011,20 @@ class Scheduler:
             except Exception as exc:
                 self.log(f"! 小浣熊账号 [{uid8}] 每日积分探测失败: {exc}")
                 continue
+            if (not res.get("ok") and res.get("status") == "claimable"
+                    and cfg.get("daily_claim_browser", True)):
+                self.log(f"· 小浣熊账号 [{uid8}] 待领取，启动官方页面领取")
+                try:
+                    import wb_raccoon_claim_agent as claim_agent
+                    out = claim_agent.claim_uid(cfg, acct.uid)
+                except Exception as exc:
+                    out = None
+                    self.log(f"! 小浣熊账号 [{uid8}] 领取异常: {exc}")
+                if out and out.get("ok"):
+                    try:
+                        res = wb_raccoon.checkin_account(acct, cfg=cfg)
+                    except Exception as exc:
+                        self.log(f"! 小浣熊账号 [{uid8}] 领取后回读失败: {exc}")
             if res.get("ok"):
                 checked += 1
                 self.log(f"✓ 小浣熊账号 [{uid8}] 每日积分已到账: "

@@ -13796,6 +13796,10 @@ html[data-ui="next"] #pageSettings .next-settings-group.active .next-settings-gr
           <input id="setRaccoonAutoCheckin" type="checkbox" class="tw-check">
           每天自动探测每日积分
         </label>
+        <label class="tw-check-row" title="探测到待领取时用可见浏览器走官方页面领取（含官方滑块），需要桌面会话已登录；失败后当天不再重试">
+          <input id="setRaccoonBrowserClaim" type="checkbox" class="tw-check">
+          每天自动领取每日积分（浏览器）
+        </label>
         <label class="tw-check-row">
           <input id="setRaccoonImagesEnabled" type="checkbox" class="tw-check" checked>
           启用生图 / 改图接口
@@ -18791,6 +18795,7 @@ function renderRaccoonSettings(cfg){
   const setCheck = (id, val) => { const el = document.getElementById(id); if(el) el.checked = val === true; };
   setCheck("setRaccoonEnabled", cfg.enabled);
   setCheck("setRaccoonAutoCheckin", cfg.credits_auto_claim);
+  setCheck("setRaccoonBrowserClaim", cfg.daily_claim_browser !== false);
   setCheck("setRaccoonImagesEnabled", cfg.images_enabled !== false);
   setCheck("setRaccoonIncludeHidden", cfg.include_upstream_hidden !== false);
   setCheck("setRaccoonStripTemp", cfg.strip_temperature !== false);
@@ -18844,6 +18849,7 @@ async function saveRaccoonSettings(btn){
   const payload = {
     enabled: !!(document.getElementById("setRaccoonEnabled") || {}).checked,
     credits_auto_claim: !!(document.getElementById("setRaccoonAutoCheckin") || {}).checked,
+    daily_claim_browser: !!(document.getElementById("setRaccoonBrowserClaim") || {}).checked,
     images_enabled: !!(document.getElementById("setRaccoonImagesEnabled") || {}).checked,
     include_upstream_hidden: !!(document.getElementById("setRaccoonIncludeHidden") || {}).checked,
     strip_temperature: !!(document.getElementById("setRaccoonStripTemp") || {}).checked,

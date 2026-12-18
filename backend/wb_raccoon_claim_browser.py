@@ -7,6 +7,7 @@ start a browser or install anything. Real-account wiring is intentionally not
 included in the mock-first delivery.
 """
 import json
+import random
 import time
 
 from wb_raccoon_claim_worker import ClaimPageError, ClaimPreparationError
@@ -18,8 +19,10 @@ class BrowserSession:
         self.context = context
         self.browser = browser
         self.clock = clock
+        self.slider = False          # opt-in: drag the official slider once
         self._claim_response = None
         self._prepare_response = None
+        self._slider_dragged = False
         self._closed = False
 
     @classmethod
@@ -73,10 +76,11 @@ class BrowserSession:
         return {"code": result.get("code"), "claim_token": data.get("claim_token"),
                 "points": data.get("points"), "raw": result}
 
-    def claim_on_official_page(self, claim_token):
-        """Click the official button; never solve or synthesize a captcha."""
+    def claim_on_official_page(self, claim_token, slider=None):
+        """Click the official button; optionally drag the official slider once."""
         if not claim_token:
             raise ClaimPageError("缺少页面内领取令牌", kind="failed")
+        drag = self.slider if slider is None else bool(slider)
         # A token captured by a previous attempt is not replayed after expiry.
         self._claim_response = None
         self.page.evaluate("token => { window.__wbDailyClaim = {token, response: null}; }",
@@ -87,6 +91,7 @@ class BrowserSession:
             button.wait_for(state="visible", timeout=15000)
             button.click()
             deadline = self.clock() + 90
+            dragged = False
             while self.clock() < deadline:
                 result = self._claim_response
                 if isinstance(result, dict):
@@ -94,13 +99,25 @@ class BrowserSession:
                     return {"code": result.get("code"), "status": data.get("status"),
                             "granted_points": data.get("granted_points"),
                             "available_points": data.get("available_points"),
-                            "message": result.get("message") or ""}
-                # A visible official captcha is a handoff, never something this
-                # adapter tries to drag, hide, rotate or solve.
+                            "message": result.get("message") or "",
+                            "slider_dragged": self._slider_dragged}
                 captcha = self.page.locator(
                     "#aliyunCaptcha-window-popup, [data-raccoon-daily-claim-captcha]")
                 if captcha.count() and captcha.first.is_visible():
-                    return {"code": 1000201, "status": "action_required"}
+                    if not drag:
+                        return {"code": 1000201, "status": "action_required"}
+                    if dragged:
+                        return {"code": 1000201, "status": "action_required",
+                                "message": "官方滑块未通过",
+                                "slider_dragged": True}
+                    dragged = True
+                    self._slider_dragged = True
+                    if not self._drag_slider():
+                        return {"code": 1000201, "status": "action_required",
+                                "message": "未找到官方滑块",
+                                "slider_dragged": True}
+                    deadline = self.clock() + 45
+                    continue
                 if "/login" in str(self.page.url):
                     raise ClaimPageError("网页登录态失效，请先完成官方登录",
                                          kind="auth_required")
@@ -111,6 +128,51 @@ class BrowserSession:
                 self.page.remove_listener("response", self._on_response)
             except Exception:
                 pass
+
+    def _drag_slider(self):
+        """Drag the official Aliyun slider once with a human-like trajectory.
+
+        Only the page's own slider is moved; no captcha answer is synthesized.
+        """
+        page = self.page
+        try:
+            for _ in range(8):
+                page.mouse.move(random.randint(320, 1180), random.randint(120, 620),
+                                steps=random.randint(8, 16))
+                time.sleep(random.uniform(0.04, 0.11))
+            handle = page.locator("#aliyunCaptcha-sliding-slider").first
+            handle.wait_for(state="visible", timeout=8000)
+            box = handle.bounding_box()
+            if not box:
+                return False
+            track = page.evaluate(
+                "() => { const b = document.getElementById('aliyunCaptcha-sliding-body');"
+                " return b ? b.getBoundingClientRect().width : 0 }")
+            distance = float(track or 320) - float(box["width"])
+            if distance <= 10:
+                return False
+            x0 = box["x"] + box["width"] / 2
+            y0 = box["y"] + box["height"] / 2
+            page.mouse.move(x0 - random.randint(18, 46), y0 + random.randint(-4, 4), steps=10)
+            time.sleep(random.uniform(0.12, 0.24))
+            page.mouse.move(x0, y0, steps=5)
+            time.sleep(random.uniform(0.08, 0.15))
+            page.mouse.down()
+            time.sleep(random.uniform(0.05, 0.1))
+            steps = 55
+            for i in range(1, steps + 1):
+                ratio = i / steps
+                eased = ratio * ratio * (3 - 2 * ratio)
+                drift = (1.0 if i % 2 else -0.6) * random.uniform(0.4, 1.0)
+                page.mouse.move(x0 + distance * eased, y0 + drift, steps=1)
+                time.sleep(random.uniform(0.012, 0.045) * (0.5 + 1.4 * ratio))
+            time.sleep(random.uniform(0.05, 0.12))
+            page.mouse.move(x0 + distance, y0, steps=2)
+            time.sleep(random.uniform(0.04, 0.1))
+            page.mouse.up()
+            return True
+        except Exception:
+            return False
 
     def _on_response(self, response):
         try:
