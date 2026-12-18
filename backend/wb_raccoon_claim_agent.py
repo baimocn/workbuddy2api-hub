@@ -108,10 +108,11 @@ def _claim_via_subprocess(directory, uid, headless, slider, profiles=None):
 def _display_env():
     """The gateway service has no DISPLAY; a headed browser still needs one."""
     env = {}
-    if not os.environ.get("DISPLAY"):
-        env["DISPLAY"] = ":0"
-    if os.environ.get("XDG_RUNTIME_DIR") is None:
-        env["XDG_RUNTIME_DIR"] = "/run/user/%d" % os.getuid()
+    if os.name == "posix":
+        if not os.environ.get("DISPLAY"):
+            env["DISPLAY"] = ":0"
+        if os.environ.get("XDG_RUNTIME_DIR") is None:
+            env["XDG_RUNTIME_DIR"] = "/run/user/%d" % os.getuid()
     return env
 
 
