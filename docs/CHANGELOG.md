@@ -20,6 +20,7 @@
 - `#183` **修复 Go 内核凭证刷新时约 1 秒的 `503 admission denied` 竞态并区分小时限额 429 文案**：当候选账号凭证文件刚被改写导致快照失效时，立即触发一次重载并在首轮 `AcquireLive` 短暂等待新 policy 发布（最长 1.5s）；全部候选账号仅因滚动 1 小时调用预算被拦截时返回 `hourly limit reached (retry after Xs)`。
 - `#179` **补齐小浣熊不可关闭思考模型的边界兜底与 `level_4` 映射**：目录中 `can_disable=false` 的模型（如 `sn-minimax-m4`、`sn-glm-5-4` 等 7 个）在收到 `off` / `none` / `thinking.type=disabled` 时自动回落至目录最低非关闭档（默认 `level_1`），含 `level_4` 与 `level_5` 的模型将 `high` 映射为 `level_4`、`max` 映射为 `level_5`（Python + Go 双内核同步）。
 
+
 ## v2.7.9
 
 - `#179` **小浣熊思考档位适配**：支持官方 `params.raccoon_thinking` 与通用 `reasoning_effort` → `raccoon_thinking_level`（`off`/`low`/`medium`/`high`），并在模型目录与 Go `/v1/models` 元数据中补充支持档位与默认档位，解决无法关闭或调节小浣熊深度思考的问题。
