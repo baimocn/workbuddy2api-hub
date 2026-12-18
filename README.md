@@ -202,7 +202,7 @@ export PYTHONPATH=backend   # PowerShell: $env:PYTHONPATH = "backend"
 python -X utf8 tests/run_all.py
 ```
 
-- 388 个套件：293 个 Python + 95 个 JS（`node` 须在 `PATH` 上）。
+- 389 个套件：294 个 Python + 95 个 JS（`node` 须在 `PATH` 上）。
 - 完整版本更新历史请参阅 [**docs/CHANGELOG.md**](https://github.com/niyouqianma/workbuddy2api-hub/blob/main/docs/CHANGELOG.md)。
 
 ---

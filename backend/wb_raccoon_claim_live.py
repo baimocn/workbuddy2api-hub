@@ -79,12 +79,15 @@ def account_token(acct):
 
 def make_session(acct, profile_dir, headless, executable, profile=None,
                  home_path="/work/home", slider=False):
-    """启动指定设备画像的持久化 Chromium 并注入官方 Cookie。"""
+    """Start Chromium with the account's own proxy and persistent browser profile."""
     sync_playwright = __import__("playwright.sync_api",
                                  fromlist=["sync_playwright"]).sync_playwright
     shape = profile or PROFILES[0]
     dir_path = os.path.join(profile_dir, shape["name"])
     os.makedirs(dir_path, exist_ok=True)
+    proxy = str(getattr(acct, "proxy", "") or "").strip()
+    if proxy and not proxy.startswith(("http://", "https://", "socks4://", "socks5://")):
+        raise ValueError("该账号的代理协议不受浏览器支持")
     pw = sync_playwright().start()
     try:
         kwargs = dict(
@@ -98,6 +101,9 @@ def make_session(acct, profile_dir, headless, executable, profile=None,
                           is_mobile=shape["is_mobile"],
                           has_touch=shape["has_touch"],
                           device_scale_factor=shape["device_scale_factor"])
+        proxy_cfg = {"server": proxy} if proxy else None
+        if proxy_cfg:
+            kwargs["proxy"] = proxy_cfg
         context = pw.chromium.launch_persistent_context(
             dir_path, headless=headless, executable_path=executable, **kwargs)
         context.add_init_script(

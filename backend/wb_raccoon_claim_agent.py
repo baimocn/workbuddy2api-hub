@@ -46,34 +46,52 @@ def _playwright_available():
         return False
 
 
-def _claim_via_subprocess(directory, uid, headless, slider):
-    """Run this script with the Playwright-capable interpreter and read its report."""
+def _claim_via_subprocess(directory, uid, headless, slider, profiles=None):
+    """Run the agent with the Playwright interpreter, preserving failures."""
     import subprocess
     import tempfile
     if not os.path.exists(DEFAULT_PYTHON):
         return {"ok": False, "stage": "error",
-                "error": "当前解释器缺少 playwright，且找不到备用解释器"}
+                "message": "当前解释器缺少 playwright，且找不到备用解释器"}
     handle, path = tempfile.mkstemp(prefix="wb-claim-", suffix=".json")
     os.close(handle)
-    args = [DEFAULT_PYTHON, "-u", os.path.join(HERE, "wb_raccoon_claim_agent.py"),
+    agent_path = os.path.abspath(os.path.realpath(__file__))
+    args = [DEFAULT_PYTHON, "-u", agent_path,
             "--accounts-dir", directory, "--uids", str(uid), "--output", path]
+    if profiles:
+        args.extend(["--profiles", ",".join(p["name"] for p in profiles)])
     if headless:
         args.append("--headless")
     if slider:
         args.append("--slider")
     try:
-        subprocess.run(args, timeout=1200, capture_output=True, text=True)
-        with open(path, encoding="utf8") as fh:
-            report = json.load(fh)
+        proc = subprocess.run(args, timeout=1200, capture_output=True, text=True)
+        report_text = ""
+        if os.path.isfile(path):
+            with open(path, encoding="utf8") as fh:
+                report_text = fh.read().strip()
+        if not report_text:
+            # Also support an injected/mock agent that only returns the final JSON.
+            report_text = proc.stdout.rsplit("\n", 1)[-1]
+        report = json.loads(report_text)
+        if not report:
+            raise ValueError("子进程没有返回领取报告")
         entries = report.get("accounts") or []
-        entry = next((e for e in entries
-                      if str(e.get("uid")) == str(uid)[:8]), entries[0] if entries else {})
+        entry = entries[0] if entries else {}
         stage = entry.get("stage") or "error"
         ok = stage == "claimed" or stage.startswith("skip") or stage == "already_claimed"
-        return {"ok": bool(ok), "stage": stage, "claim": entry.get("claim"),
-                "after": {"status": entry.get("after")}, "credits": entry.get("credits")}
-    except Exception as exc:                      # noqa: BLE001 - surfaced to caller
-        return {"ok": False, "stage": "error", "error": str(exc)[:300]}
+        return {"ok": bool(ok), "stage": stage, "uid": uid,
+                "claim": entry.get("claim"),
+                "after": {"status": entry.get("after")},
+                "credits": entry.get("credits"),
+                "message": str(entry.get("message") or entry.get("error") or "")[:500],
+                "attempts": entry.get("attempts"),
+                "exit_code": proc.returncode}
+    except (OSError, ValueError) as exc:
+        return {"ok": False, "stage": "error", "uid": uid, "message": str(exc)[:500]}
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "stage": "error", "uid": uid,
+                "message": "领取超过 20 分钟，请检查浏览器窗口和代理出口"}
     finally:
         try:
             os.unlink(path)
@@ -86,25 +104,64 @@ def _display_env():
     env = {}
     if not os.environ.get("DISPLAY"):
         env["DISPLAY"] = ":0"
-    if not os.environ.get("XDG_RUNTIME_DIR"):
+    if os.environ.get("XDG_RUNTIME_DIR") is None:
         env["XDG_RUNTIME_DIR"] = "/run/user/%d" % os.getuid()
     return env
 
 
 def claim_uid(cfg, uid, headless=False, profiles=None, accounts_dir="",
               slider=False):
-    """Claim one account's daily points; called from the gateway scheduler."""
-    directory = accounts_dir or cfg.get("accounts_dir") or DEFAULT_ACCOUNTS
-    if not _playwright_available():
-        return _claim_via_subprocess(directory, uid, headless, slider)
+    """Claim one account, serializing panel and scheduled calls across processes."""
+    directory = os.path.abspath(
+        accounts_dir or cfg.get("accounts_dir") or DEFAULT_ACCOUNTS)
+    import fcntl
+    lock_path = os.path.join(directory, "raccoon", "daily-claim-%s.lock" % uid)
+    os.makedirs(os.path.dirname(lock_path), exist_ok=True)
+    with open(lock_path, "a+", encoding="utf8") as lock:
+        try:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return {"ok": False, "stage": "busy", "uid": uid,
+                    "message": "该账号正在领取中"}
+        try:
+            if not _playwright_available():
+                return _claim_via_subprocess(
+                    directory, uid, headless, slider, profiles)
+            return _claim_in_process(
+                directory, uid, headless, profiles, slider)
+        finally:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+
+
+def _claim_in_process(directory, uid, headless, profiles, slider):
+    cfg = R.load_config(directory)
+    pool = R.pool_for(directory, trigger_auto=False)
+    acct = pool.get(uid)
+    if acct is None:
+        return {"ok": False, "stage": "error", "uid": uid,
+                "message": "账号不在池中"}
+    try:
+        probe = R.checkin(cfg, uid)
+    except Exception as exc:
+        return {"ok": False, "stage": "probe_error", "uid": uid,
+                "message": str(exc)[:500]}
+    if probe.get("status") != "claimable":
+        return {"ok": True, "stage": "skip_%s" % (probe.get("status") or "unknown"),
+                "uid": uid, "credits": probe.get("credits"),
+                "after": {"status": probe.get("status")}}
     previous = {}
     for key, value in _display_env().items():
         previous[key] = os.environ.get(key)
         os.environ[key] = value
     try:
-        return run(uid, directory, DEFAULT_PROFILE_ROOT, DEFAULT_EXECUTABLE,
-                   headless=headless, wait_human=False, output="",
-                   profiles=profiles, slider=slider)
+        result = run(uid, directory, DEFAULT_PROFILE_ROOT, DEFAULT_EXECUTABLE,
+                     headless=headless, wait_human=False, output="",
+                     profiles=profiles, slider=slider)
+        if result.get("ok"):
+            probe = R.checkin(cfg, uid)
+            result["credits"] = probe.get("credits")
+            result["after"] = {"status": probe.get("status")}
+        return result
     finally:
         for key, value in previous.items():
             if value is None:
@@ -180,6 +237,8 @@ def main(argv=None):
                      slider=bool(args.slider))
         entry.update(stage=result.get("stage"), ok=bool(result.get("ok")),
                      claim=result.get("claim"),
+                     message=result.get("message") or result.get("error") or "",
+                     attempts=result.get("attempts"),
                      after=(result.get("after") or {}).get("status"))
         if result.get("ok"):
             try:

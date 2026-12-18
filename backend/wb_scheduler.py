@@ -1027,6 +1027,11 @@ class Scheduler:
                         res = wb_raccoon.checkin_account(acct, cfg=cfg)
                     except Exception as exc:
                         self.log(f"! 小浣熊账号 [{uid8}] 领取后回读失败: {exc}")
+                elif out:
+                    res = dict(res)
+                    res.update(ok=False, status=out.get("stage") or "failed",
+                               message=str(out.get("message") or
+                                          out.get("error") or "官方页面领取未成功")[:300])
             if res.get("ok"):
                 checked += 1
                 self.log(f"✓ 小浣熊账号 [{uid8}] 每日积分已到账: "

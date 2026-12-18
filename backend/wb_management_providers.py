@@ -297,7 +297,7 @@ def raccoon(app, handler, path, payload):
                 cfg, payload.get("session_id"),
                 payload.get("callback_url")))
         raw_uids = payload.get("uids")
-        uids = ([str(u).strip() for u in raw_uids if str(u).strip()]
+        uids = (list(dict.fromkeys(str(u).strip() for u in raw_uids if str(u).strip()))
                 if isinstance(raw_uids, list) else None)
         if path == "/raccoon/keepalive":
             return handler._json(200, wb_raccoon.keepalive(cfg, uids=uids))

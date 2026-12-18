@@ -41,7 +41,7 @@ def start(cfg, uid):
         _prune(now)
         job = _JOBS.get(key)
         if job and job.get("state") == "running":
-            return {"ok": True, "status": "running", "uid": key,
+            return {"ok": False, "status": "running", "uid": key,
                     "message": "该账号正在领取中"}
         _JOBS[key] = {"state": "running", "started": now}
     slider = bool((cfg or {}).get("daily_claim_slider", False))
