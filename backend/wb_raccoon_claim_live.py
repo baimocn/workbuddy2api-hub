@@ -80,7 +80,8 @@ def account_token(acct):
 def make_session(acct, profile_dir, headless, executable, profile=None,
                  home_path="/work/home", slider=False):
     """启动指定设备画像的持久化 Chromium 并注入官方 Cookie。"""
-    from playwright.sync_api import sync_playwright
+    sync_playwright = __import__("playwright.sync_api",
+                                 fromlist=["sync_playwright"]).sync_playwright
     shape = profile or PROFILES[0]
     dir_path = os.path.join(profile_dir, shape["name"])
     os.makedirs(dir_path, exist_ok=True)

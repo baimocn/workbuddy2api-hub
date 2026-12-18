@@ -40,7 +40,7 @@ DEFAULT_PYTHON = os.environ.get(
 
 def _playwright_available():
     try:
-        import playwright  # noqa: F401
+        __import__("playwright.sync_api")
         return True
     except Exception:
         return False
