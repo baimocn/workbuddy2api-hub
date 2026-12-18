@@ -26,7 +26,8 @@ class BrowserSession:
     def launch(cls, origin, profile_dir, headless=False, executable_path="",
                timeout_ms=45000, home_path="/work/home"):
         """Launch an isolated browser only when the caller explicitly requests it."""
-        from playwright.sync_api import sync_playwright
+        sync_playwright = __import__("playwright.sync_api",
+                                     fromlist=["sync_playwright"]).sync_playwright
         origin = str(origin or "").rstrip("/")
         if not origin.startswith(("http://", "https://")):
             raise ValueError("browser origin must be HTTP(S)")
