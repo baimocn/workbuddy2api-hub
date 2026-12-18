@@ -18,6 +18,12 @@ sys.path.insert(0, os.path.join(ROOT, "backend"))
 import wb_raccoon_claim_worker as W  # noqa: E402
 from wb_raccoon_claim_browser import BrowserSession  # noqa: E402
 
+try:  # CI runners ship neither Playwright nor a Chromium binary.
+    import playwright  # noqa: F401
+    HAS_PLAYWRIGHT = True
+except Exception:
+    HAS_PLAYWRIGHT = False
+
 PAGE = """<!doctype html><html lang="zh"><head><meta charset="utf-8">
 <title>Mock Raccoon Daily Claim</title></head><body>
 <main><h1>每日积分</h1><button id="claim" type="button">领取积分</button>
@@ -123,6 +129,8 @@ class LocalProbe:
         return False
 
 
+@unittest.skipUnless(HAS_PLAYWRIGHT and BROWSER_EXECUTABLE,
+                     "Playwright/Chromium 未就绪（设置 WB_TEST_BROWSER_EXECUTABLE 后运行）")
 class BrowserIntegration(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
