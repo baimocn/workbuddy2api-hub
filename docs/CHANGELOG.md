@@ -1,3 +1,7 @@
+## 未发布
+
+- **小浣熊每日积分改为只探测，停用错误的首登奖励签到路径**：保留已有 `daily_grant` 账单主判定（已验证对现有账号准确）；没有当天账单时读取 `setting_info.daily_point_claim`，`claimed` 作为补充确认、`claimable` 显示「待领取 / 需官方客户端人机验证」。不再从每日流程调用桌面/移动一次性 `login/points/grant`，也不伪造或代提交 `daily-claim`。定时日志、账号操作和设置开关改为「探测 / 待领取 / 未到账」，不再声称网关已代签到。
+
 ## v2.7.9
 
 - `#179` **小浣熊思考档位适配**：支持官方 `params.raccoon_thinking` 与通用 `reasoning_effort` → `raccoon_thinking_level`（`off`/`low`/`medium`/`high`），并在模型目录与 Go `/v1/models` 元数据中补充支持档位与默认档位，解决无法关闭或调节小浣熊深度思考的问题。

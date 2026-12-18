@@ -63,6 +63,7 @@ EP_DEVICE_BIND = "/devices_current_bind"
 EP_DEVICE_HEARTBEAT = "/devices_current_heartbeat"
 EP_BALANCE = "/balance"
 EP_BILLS = "/bills"
+EP_SETTING_INFO = "/api/web/office/v3/setting_info"
 EP_DESKTOP_GRANT = "/api/web/desktop/v1/login/points/grant"
 EP_MOBILE_GRANT = "/api/web/mobile/v1/login/points/grant"
 
@@ -4092,32 +4093,36 @@ def _checkin_account(acct, cfg=None, timeout=15.0):
         acct.pool.save_state()
         return res
 
-    granted = False
+    # 一次性桌面/移动首登奖励不属于每日签到，绝不在这里代领。
+    # 账单仍是主判定；没有今日账单时，新版客户端的领取状态只作辅助证据。
+    daily_claim = None
+    setting_err = None
     try:
-        granted = _claim_desktop_grant(acct, cfg, timeout=timeout)
-    except RaccoonError:
-        pass
-    try:
-        _claim_mobile_grant(acct, cfg, timeout=timeout)
-    except RaccoonError:
-        pass
+        setting = _json_http("GET", ORIGIN + EP_SETTING_INFO,
+                             headers=_auth_headers(acct, cfg), timeout=float(timeout),
+                             proxy=getattr(acct, "proxy", ""), unwrap=True)
+        candidate = setting.get("daily_point_claim")
+        if isinstance(candidate, dict) and candidate.get("enabled") is True:
+            if candidate.get("status") in ("claimable", "claimed"):
+                daily_claim = candidate
+    except RaccoonError as exc:
+        setting_err = exc
 
-    if bill_err is None or granted:
-        try:
-            income_items = fetch_income_bills(acct, cfg, timeout=timeout)
-            today_ok, ever_ok = _check_daily_grant(income_items)
-            bal = fetch_balance(acct, cfg, timeout=timeout)
-            credits = bal["remain"]
-        except RaccoonError:
-            pass
-    if today_ok or granted:
-        msg = "本次领取成功，流水已确认到账" if granted else "今日每日积分已到账"
-        res = {"ok": True, "status": "ok", "credits": credits,
-               "message": msg, "checked_at": _beijing_iso()}
+    if daily_claim and daily_claim.get("status") == "claimed":
+        res = {"ok": True, "status": "already", "credits": credits,
+               "message": "今日每日积分已领取（客户端状态确认）",
+               "checked_at": _beijing_iso(), "daily_claim": daily_claim}
         acct.checkin = res
         with acct._lock:
             acct.auth["checked_in"] = _beijing_today()
             acct.auth = save_auth(acct.pool.accounts_dir, acct.auth)
+        acct.pool.save_state()
+        return res
+    if daily_claim and daily_claim.get("status") == "claimable":
+        res = {"ok": False, "status": "claimable", "credits": credits,
+               "message": "今日每日积分待领取，请在小浣熊客户端完成人机验证",
+               "checked_at": _beijing_iso(), "daily_claim": daily_claim}
+        acct.checkin = res
         acct.pool.save_state()
         return res
 
@@ -4153,9 +4158,11 @@ def _checkin_account(acct, cfg=None, timeout=15.0):
             else:
                 status, ok, msg = "ineligible", False, "该账号已绑设备但历史上从未获得每日积分"
     else:
-        status, ok, msg = "pending", False, "上游今日尚未发放，稍后再试"
+        status, ok, msg = "pending", False, "尚未探测到今日每日积分到账，请稍后刷新"
     res = {"ok": ok, "status": status, "credits": credits,
-           "device_bound": device_state, "message": msg, "checked_at": _beijing_iso()}
+           "device_bound": device_state, "message": msg, "checked_at": _beijing_iso(),
+           "daily_claim": daily_claim,
+           "status_error": str(setting_err)[:200] if setting_err else ""}
     acct.checkin = res
     acct.pool.save_state()
     return res
@@ -4250,6 +4257,8 @@ def _maybe_auto_checkin(pool):
                 if acct.disabled or not acct.uid or not getattr(acct, "tasks_enabled", True):
                     continue
                 if acct.checked_in_today(now):
+                    continue
+                if float(getattr(acct, "cool_until", 0.0) or 0.0) > now:
                     continue
                 entry = state.get(acct.uid) or [today, 0, 0.0]
                 if entry[0] != today:
