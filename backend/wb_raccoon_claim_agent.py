@@ -109,18 +109,38 @@ def _display_env():
     return env
 
 
+def _claim_lock_acquire(lock):
+    """Cross-platform advisory lock; never leave a lock held on import failure."""
+    if os.name == "nt":
+        import msvcrt
+        lock.seek(0)
+        msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def _claim_lock_release(lock):
+    if os.name == "nt":
+        import msvcrt
+        lock.seek(0)
+        msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+
+
 def claim_uid(cfg, uid, headless=False, profiles=None, accounts_dir="",
               slider=False):
     """Claim one account, serializing panel and scheduled calls across processes."""
     directory = os.path.abspath(
         accounts_dir or cfg.get("accounts_dir") or DEFAULT_ACCOUNTS)
-    import fcntl
     lock_path = os.path.join(directory, "raccoon", "daily-claim-%s.lock" % uid)
     os.makedirs(os.path.dirname(lock_path), exist_ok=True)
     with open(lock_path, "a+", encoding="utf8") as lock:
         try:
-            fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
+            _claim_lock_acquire(lock)
+        except (BlockingIOError, OSError):
             return {"ok": False, "stage": "busy", "uid": uid,
                     "message": "该账号正在领取中"}
         try:
@@ -130,7 +150,7 @@ def claim_uid(cfg, uid, headless=False, profiles=None, accounts_dir="",
             return _claim_in_process(
                 directory, uid, headless, profiles, slider)
         finally:
-            fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+            _claim_lock_release(lock)
 
 
 def _claim_in_process(directory, uid, headless, profiles, slider):
