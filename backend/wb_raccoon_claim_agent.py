@@ -57,21 +57,25 @@ def _claim_via_subprocess(directory, uid, headless, slider, profiles=None):
     os.close(handle)
     agent_path = os.path.abspath(os.path.realpath(__file__))
     args = [DEFAULT_PYTHON, "-u", agent_path,
-            "--accounts-dir", directory, "--uids", str(uid), "--output", path]
+            "--accounts-dir", directory, "--uids", str(uid), "--output", path,
+            "--profile", DEFAULT_PROFILE_ROOT, "--executable", DEFAULT_EXECUTABLE]
     if profiles:
         args.extend(["--profiles", ",".join(p["name"] for p in profiles)])
     if headless:
         args.append("--headless")
     if slider:
         args.append("--slider")
+    env = os.environ.copy()
+    env.update(_display_env())
     try:
-        proc = subprocess.run(args, timeout=1200, capture_output=True, text=True)
+        proc = subprocess.run(args, timeout=1200, capture_output=True, text=True,
+                              env=env)
         report_text = ""
         if os.path.isfile(path):
             with open(path, encoding="utf8") as fh:
                 report_text = fh.read().strip()
         if not report_text:
-            # Also support an injected/mock agent that only returns the final JSON.
+            # Only use stdout as a fallback; the report is always a whole JSON object.
             report_text = proc.stdout.rsplit("\n", 1)[-1]
         report = json.loads(report_text)
         if not report:
@@ -79,6 +83,8 @@ def _claim_via_subprocess(directory, uid, headless, slider, profiles=None):
         entries = report.get("accounts") or []
         entry = entries[0] if entries else {}
         stage = entry.get("stage") or "error"
+        if stage == "error" and not entry.get("message"):
+            entry["message"] = str(proc.stderr or proc.stdout or "领取子进程失败")[-500:]
         ok = stage == "claimed" or stage.startswith("skip") or stage == "already_claimed"
         return {"ok": bool(ok), "stage": stage, "uid": uid,
                 "claim": entry.get("claim"),

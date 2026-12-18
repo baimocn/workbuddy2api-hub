@@ -18559,7 +18559,9 @@ async function pollRaccoonClaim(uid, tries){
     if(r && r.status === "done"){
       const res = r.result || {};
       const pts = res.claim && res.claim.granted_points;
-      toast(res.ok ? ("领取完成" + (pts ? " +" + pts : "")) : ("领取未完成: " + (res.stage || "unknown")), res.ok ? "ok" : "bad");
+      const msg = res.ok ? ("领取完成" + (pts ? " +" + pts : ""))
+        : (res.message || "领取未完成: " + (res.stage || "unknown"));
+      toast(msg, res.ok ? "ok" : (res.stage === "human_required" ? "warn" : "bad"));
       await loadRaccoonOverview(true);
       return;
     }

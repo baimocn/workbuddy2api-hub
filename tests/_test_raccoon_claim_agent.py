@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 """Local-only tests for Raccoon daily-claim orchestration. No real upstream."""
-import fcntl
 import json
 import os
 import sys
@@ -25,8 +24,11 @@ class ClaimAgentTests(unittest.TestCase):
             os.makedirs(os.path.join(directory, "raccoon"))
             path = os.path.join(directory, "raccoon", "daily-claim-1.lock")
             with open(path, "w") as lock:
-                fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
-                result = A.claim_uid({}, "1", accounts_dir=directory)
+                A._claim_lock_acquire(lock)
+                try:
+                    result = A.claim_uid({}, "1", accounts_dir=directory)
+                finally:
+                    A._claim_lock_release(lock)
         self.assertEqual(result["stage"], "busy")
         self.assertFalse(result["ok"])
 

@@ -298,7 +298,11 @@ def run(uid, accounts_dir, profile_dir, executable, headless, wait_human,
             return result
         _close(session)
         time.sleep(random.uniform(1.0, 3.0))
-    result.update(stage="failed", ok=False, message="全部设备画像均未领到")
+    if any(a.get("stage") == "human_required" for a in result["attempts"]):
+        result.update(stage="human_required", ok=False,
+                      message="官方验证未通过，请在小浣熊客户端完成人机验证")
+    else:
+        result.update(stage="failed", ok=False, message="全部设备画像均未领到")
     _save(output, result)
     return result
 
