@@ -78,7 +78,7 @@ def account_token(acct):
 
 
 def make_session(acct, profile_dir, headless, executable, profile=None,
-                 home_path="/work/home"):
+                 home_path="/work/home", slider=False):
     """启动指定设备画像的持久化 Chromium 并注入官方 Cookie。"""
     from playwright.sync_api import sync_playwright
     shape = profile or PROFILES[0]
@@ -110,7 +110,7 @@ def make_session(acct, profile_dir, headless, executable, profile=None,
         session = BrowserSession(page, context=context, browser=None)
         session._pw = pw
         session.keep_open = True
-        session.slider = True
+        session.slider = bool(slider)
         session.goto(ORIGIN + home_path)
         return session
     except Exception:
@@ -197,11 +197,13 @@ def attempt(session, acct, nickname=""):
     return result
 
 
-def _run_profile(uid, acct, profile_dir, executable, headless, shape, home_path):
+def _run_profile(uid, acct, profile_dir, executable, headless, shape, home_path,
+                 slider=False):
     """一个设备画像走一遍：登录态校验 → 读状态 → 点领取（含滑块）→ 回读。"""
     token = account_token(acct)
     out = {"profile": shape["name"], "stage": "start"}
-    session = make_session(acct, profile_dir, headless, executable, shape, home_path)
+    session = make_session(acct, profile_dir, headless, executable, shape, home_path,
+                           slider=slider)
     try:
         info = identity(session, token)
         out["identity"] = {k: (v[:8] if k == "id" else v) for k, v in info.items()}
@@ -244,7 +246,7 @@ def _close(session):
 
 
 def run(uid, accounts_dir, profile_dir, executable, headless, wait_human,
-        output, home_path="/work/home", profiles=None):
+        output, home_path="/work/home", profiles=None, slider=False):
     cfg, acct = load_account(accounts_dir, uid)
     result = {"target": uid, "stage": "start", "profile_dir": profile_dir,
               "attempts": []}
@@ -256,7 +258,8 @@ def run(uid, accounts_dir, profile_dir, executable, headless, wait_human,
     shapes = list(profiles or PROFILES)
     for shape in shapes:
         attempt_out, session = _run_profile(
-            uid, acct, profile_dir, executable, headless, shape, home_path)
+            uid, acct, profile_dir, executable, headless, shape, home_path,
+            slider=slider)
         result["attempts"].append(attempt_out)
         result["profile"] = shape["name"]
         stage = attempt_out.get("stage")

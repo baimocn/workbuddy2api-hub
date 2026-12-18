@@ -41,7 +41,7 @@
 
 自动执行（网关调度器内，2026-12-18 起）：
 
-网关巡检命中签到时段（当前设置 `9, 21` 点）时，`_run_raccoon_checkin` 先探测；`claimable` 且设置里「每天自动领取每日积分（浏览器）」为开（配置键 `daily_claim_browser`，默认开）时，就在同一次巡检里调用 `wb_raccoon_claim_agent.claim_uid`，成功后用 `checkin_account` 回读。网关进程没有 `DISPLAY`，`claim_uid` 会临时补 `DISPLAY=:0` 与 `XDG_RUNTIME_DIR=/run/user/<uid>`；已在最小环境（无 `XAUTHORITY`、无 DBus）下验证可启动 headed 浏览器。
+网关巡检命中签到时段（当前设置 `9, 21` 点）时，`_run_raccoon_checkin` 先探测；`claimable` 且设置里「每天自动领取每日积分（浏览器）」为开（配置键 `daily_claim_browser`，默认开）时，就在同一次巡检里调用 `wb_raccoon_claim_agent.claim_uid`，成功后用 `checkin_account` 回读。网关进程没有 `DISPLAY`，`claim_uid` 会临时补 `DISPLAY=:0` 与 `XDG_RUNTIME_DIR=/run/user/<uid>`；已在最小环境（无 `XAUTHORITY`、无 DBus）下验证可启动 headed 浏览器。官方滑块由 `daily_claim_slider`（默认关闭）单独控制：关闭时遇到验证弹窗立即转人工，开启后才会按轨道宽度拖动一次官方滑块；两者都只在自有账号上使用。
 
 ```bash
 journalctl -u wb-gateway -f | grep -E '小浣熊|领取'   # 看探测/领取日志

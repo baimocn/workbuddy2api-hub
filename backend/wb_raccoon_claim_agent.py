@@ -43,7 +43,8 @@ def _display_env():
     return env
 
 
-def claim_uid(cfg, uid, headless=False, profiles=None, accounts_dir=""):
+def claim_uid(cfg, uid, headless=False, profiles=None, accounts_dir="",
+              slider=False):
     """Claim one account's daily points; called from the gateway scheduler."""
     directory = accounts_dir or cfg.get("accounts_dir") or DEFAULT_ACCOUNTS
     previous = {}
@@ -53,7 +54,7 @@ def claim_uid(cfg, uid, headless=False, profiles=None, accounts_dir=""):
     try:
         return run(uid, directory, DEFAULT_PROFILE_ROOT, DEFAULT_EXECUTABLE,
                    headless=headless, wait_human=False, output="",
-                   profiles=profiles)
+                   profiles=profiles, slider=slider)
     finally:
         for key, value in previous.items():
             if value is None:
