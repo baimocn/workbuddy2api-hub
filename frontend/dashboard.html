@@ -12682,6 +12682,7 @@ html[data-ui="next"] #pageSettings .next-settings-group.active .next-settings-gr
       </div>
       <div class="tb-group tb-quick">
         <button class="sec" id="btnRaccoonBulkCheckin" onclick="raccoonCheckinAll(this)" title="只探测每日积分是否到账，不调用首登奖励；有勾选时只探测勾选账号">全员探测</button>
+        <button class="sec" id="btnRaccoonBulkClaim" onclick="raccoonClaimAll(this)" title="对待领取账号走官方页面领取每日积分；需要桌面会话，单账号约 1–3 分钟">全员领取</button>
         <button class="sec" id="btnRaccoonBulkCredits" onclick="refreshRaccoonCredits(this)" title="有勾选时只刷新勾选的账号，没有勾选时刷新当前筛选结果已启用账号">刷新积分</button>
         <button class="sec" id="btnRaccoonBulkKeepalive" onclick="raccoonKeepalive(this)" title="有勾选时只保活勾选的账号，没有勾选时保活当前筛选结果已启用账号">保活</button>
         <button class="sec" id="btnRaccoonBulkTest" onclick="raccoonTestAll(this)" title="逐个检查凭证与模型/余额连通性，测试通过自动清冷却">测试</button>
@@ -17557,6 +17558,7 @@ function updateRaccoonSelectionUI(){
   const n = raccoonSelUids().length;
   [
     ["btnRaccoonBulkCheckin", "全员探测", "探测"],
+    ["btnRaccoonBulkClaim", "全员领取", "领取"],
     ["btnRaccoonBulkCredits", "刷新积分", "刷新积分"],
     ["btnRaccoonBulkKeepalive", "保活", "保活"],
     ["btnRaccoonBulkTest", "测试", "测试"],
@@ -17825,6 +17827,7 @@ function raccoonAccountRowHtml(a){
     '<button class="sec mini" onclick="raccoonRelogin(\'' + uidSafe + '\')">重新登录</button>',
     '<button class="sec mini" onclick="raccoonAccountAction(\'clear-cooldown\',\'' + uidSafe + '\')">清冷却</button>',
     '<button class="sec mini" onclick="raccoonAccountAction(\'checkin\',\'' + uidSafe + '\')">探测</button>',
+    '<button class="sec mini" onclick="raccoonClaim(\'' + uidSafe + '\')">领取</button>',
   ];
   const row2 = [
     '<button class="sec mini" onclick="raccoonAccountAction(\'bind-device\',\'' + uidSafe + '\')">绑设备</button>',
@@ -18532,6 +18535,56 @@ async function raccoonCheckinAll(btn){
     await loadRaccoonOverview(true);
   }catch(e){
     toast("探测失败: " + e.message, "bad");
+  }finally{
+    if(btn) btn.disabled = false;
+  }
+}
+
+async function raccoonClaim(uid){
+  try{
+    const r = await postJSON("/raccoon/accounts/daily-claim", {uid: uid});
+    const job = (r && r.jobs && r.jobs[0]) || {};
+    if(!r || r.ok === false){ toast("领取未启动: " + (job.message || "未知错误"), "bad"); return; }
+    toast(job.message || "已开始领取", job.status === "running" ? "warn" : "ok");
+    pollRaccoonClaim(uid, 0);
+  }catch(e){
+    toast("领取失败: " + e.message, "bad");
+  }
+}
+
+async function pollRaccoonClaim(uid, tries){
+  if(tries > 72) return;
+  try{
+    const r = await postJSON("/raccoon/accounts/daily-claim", {uid: uid, mode: "status"});
+    if(r && r.status === "done"){
+      const res = r.result || {};
+      const pts = res.claim && res.claim.granted_points;
+      toast(res.ok ? ("领取完成" + (pts ? " +" + pts : "")) : ("领取未完成: " + (res.stage || "unknown")), res.ok ? "ok" : "bad");
+      await loadRaccoonOverview(true);
+      return;
+    }
+    if(r && r.status === "failed"){
+      toast("领取失败: " + (r.error || "未知错误"), "bad");
+      await loadRaccoonOverview(true);
+      return;
+    }
+  }catch(e){}
+  setTimeout(function(){ pollRaccoonClaim(uid, tries + 1); }, 5000);
+}
+
+async function raccoonClaimAll(btn){
+  const scope = raccoonScopeUids();
+  if(!scope.uids.length){ toast("当前没有可操作的小浣熊账号", "warn"); return; }
+  if(btn) btn.disabled = true;
+  try{
+    const r = await postJSON("/raccoon/accounts/daily-claim", {uids: scope.uids});
+    const jobs = (r && r.jobs) || [];
+    const started = jobs.filter(function(j){ return j.status === "started"; }).length;
+    const running = jobs.filter(function(j){ return j.status === "running"; }).length;
+    toast("已启动 " + started + " 个账号领取" + (running ? "，" + running + " 个正在领取中" : ""), "ok");
+    jobs.forEach(function(j){ if(j.status === "started") pollRaccoonClaim(j.uid, 0); });
+  }catch(e){
+    toast("领取失败: " + e.message, "bad");
   }finally{
     if(btn) btn.disabled = false;
   }

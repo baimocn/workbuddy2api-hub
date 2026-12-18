@@ -31,6 +31,54 @@ DEFAULT_EXECUTABLE = os.environ.get(
     "WB_RACCOON_BROWSER",
     "/home/baimo/.config/office-raccoon/agent/browsers/chromium-1226/"
     "chrome-linux64/chrome")
+# The gateway panel runs on the system interpreter, which has no Playwright;
+# this one does. Used to re-enter claim_uid() in a subprocess when needed.
+DEFAULT_PYTHON = os.environ.get(
+    "WB_RACCOON_CLAIM_PYTHON",
+    "/home/baimo/.config/office-raccoon/agent/box-agent-runtime/runtime/python/bin/python3")
+
+
+def _playwright_available():
+    try:
+        import playwright  # noqa: F401
+        return True
+    except Exception:
+        return False
+
+
+def _claim_via_subprocess(directory, uid, headless, slider):
+    """Run this script with the Playwright-capable interpreter and read its report."""
+    import subprocess
+    import tempfile
+    if not os.path.exists(DEFAULT_PYTHON):
+        return {"ok": False, "stage": "error",
+                "error": "当前解释器缺少 playwright，且找不到备用解释器"}
+    handle, path = tempfile.mkstemp(prefix="wb-claim-", suffix=".json")
+    os.close(handle)
+    args = [DEFAULT_PYTHON, "-u", os.path.join(HERE, "wb_raccoon_claim_agent.py"),
+            "--accounts-dir", directory, "--uids", str(uid), "--output", path]
+    if headless:
+        args.append("--headless")
+    if slider:
+        args.append("--slider")
+    try:
+        subprocess.run(args, timeout=1200, capture_output=True, text=True)
+        with open(path, encoding="utf8") as fh:
+            report = json.load(fh)
+        entries = report.get("accounts") or []
+        entry = next((e for e in entries
+                      if str(e.get("uid")) == str(uid)[:8]), entries[0] if entries else {})
+        stage = entry.get("stage") or "error"
+        ok = stage == "claimed" or stage.startswith("skip") or stage == "already_claimed"
+        return {"ok": bool(ok), "stage": stage, "claim": entry.get("claim"),
+                "after": {"status": entry.get("after")}, "credits": entry.get("credits")}
+    except Exception as exc:                      # noqa: BLE001 - surfaced to caller
+        return {"ok": False, "stage": "error", "error": str(exc)[:300]}
+    finally:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
 
 
 def _display_env():
@@ -47,6 +95,8 @@ def claim_uid(cfg, uid, headless=False, profiles=None, accounts_dir="",
               slider=False):
     """Claim one account's daily points; called from the gateway scheduler."""
     directory = accounts_dir or cfg.get("accounts_dir") or DEFAULT_ACCOUNTS
+    if not _playwright_available():
+        return _claim_via_subprocess(directory, uid, headless, slider)
     previous = {}
     for key, value in _display_env().items():
         previous[key] = os.environ.get(key)
@@ -86,6 +136,7 @@ def main(argv=None):
     parser.add_argument("--uids", default="")
     parser.add_argument("--profiles", default="chrome-desktop,iphone-safari")
     parser.add_argument("--headless", action="store_true")
+    parser.add_argument("--slider", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--output", default="")
     args = parser.parse_args(argv)
@@ -125,7 +176,8 @@ def main(argv=None):
             continue
         result = run(acct.uid, args.accounts_dir, args.profile,
                      args.executable, headless=bool(args.headless),
-                     wait_human=False, output="", profiles=shapes)
+                     wait_human=False, output="", profiles=shapes,
+                     slider=bool(args.slider))
         entry.update(stage=result.get("stage"), ok=bool(result.get("ok")),
                      claim=result.get("claim"),
                      after=(result.get("after") or {}).get("status"))
