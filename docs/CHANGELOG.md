@@ -1,5 +1,6 @@
 ## 未发布
 
+- **小浣熊新增 mock-first 本地领取工作器（未接真实账号）**：`wb_raccoon_claim_worker.py` 实现已领取跳过、官方页面自动领取、人工验证接管、处理中/结果未知只核验不重放、令牌过期重新准备、冷却与登录失效停止；`wb_raccoon_claim_browser.py` 提供可选 Playwright 官方页面适配，监听 prepare 与提交响应；`wb_raccoon_claim_service.py` 仅接受注入工厂，不读取账号目录、不注册调度器、不开放 HTTP。新增 15 项状态机测试及 2 项本地 Chromium 假页面集成测试，全程不请求真实上游，不含验证码求解或指纹规避。
 - **小浣熊每日积分改为只探测，停用错误的首登奖励签到路径**：保留已有 `daily_grant` 账单主判定（已验证对现有账号准确）；没有当天账单时读取 `setting_info.daily_point_claim`，`claimed` 作为补充确认、`claimable` 显示「待领取 / 需官方客户端人机验证」。不再从每日流程调用桌面/移动一次性 `login/points/grant`，也不伪造或代提交 `daily-claim`。定时日志、账号操作和设置开关改为「探测 / 待领取 / 未到账」，不再声称网关已代签到。
 
 ## v2.7.9
