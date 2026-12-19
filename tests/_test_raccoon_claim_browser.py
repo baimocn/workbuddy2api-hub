@@ -180,7 +180,7 @@ class BrowserIntegration(unittest.TestCase):
             paths = [path for _, path in State.requests]
             self.assertNotIn("/api/web/points/v2/daily-claim", paths)
             with open(os.path.join(ROOT, "backend", "wb_raccoon_claim_browser.py"), encoding="utf8") as source:
-                self.assertNotIn("dragSlider", source.read())
+                self.assertNotIn("_drag_slider", source.read())
         finally:
             session.keep_open = False
             session.close()

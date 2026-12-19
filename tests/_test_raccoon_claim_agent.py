@@ -42,7 +42,7 @@ class ClaimAgentTests(unittest.TestCase):
              mock.patch.object(A.R, "checkin", side_effect=results), \
              mock.patch.object(A, "run", return_value={"ok": True, "stage": "claimed"}), \
              mock.patch.dict(A.os.environ, {"DISPLAY": "", "XDG_RUNTIME_DIR": ""}):
-            result = A._claim_in_process("/fake", "123", False, None, True)
+            result = A._claim_in_process("/fake", "123", False, None)
             display = A.os.environ["DISPLAY"]
             runtime = A.os.environ["XDG_RUNTIME_DIR"]
         self.assertTrue(result["ok"])
@@ -51,7 +51,7 @@ class ClaimAgentTests(unittest.TestCase):
         self.assertEqual(display, "")
         self.assertEqual(runtime, "")
 
-    def test_subprocess_preserves_profile_and_slider_arguments(self):
+    def test_subprocess_preserves_profile_arguments(self):
         calls = []
         class Result:
             returncode = 1
@@ -61,13 +61,12 @@ class ClaimAgentTests(unittest.TestCase):
             calls.append((args, kwargs))
             return Result()
         with tempfile.TemporaryDirectory() as directory, \
-             mock.patch.object(A.os.path, "exists", side_effect=lambda p: p == A.DEFAULT_PYTHON), \
+             mock.patch.object(A, "DEFAULT_PYTHON", sys.executable), \
              mock.patch("subprocess.run", side_effect=run):
-            result = A._claim_via_subprocess(directory, "1", True, True,
+            result = A._claim_via_subprocess(directory, "1", True,
                                              [L.PROFILES[1]])
         self.assertFalse(result["ok"])
         self.assertEqual(result["message"], "官方验证失败")
-        self.assertIn("--slider", calls[0][0])
         self.assertIn("iphone-safari", calls[0][0])
 
     def test_chromium_uses_the_account_proxy(self):
@@ -107,7 +106,7 @@ class ClaimApiTests(unittest.TestCase):
 
     def test_double_click_does_not_start_a_second_worker(self):
         release = threading.Event()
-        def worker(cfg, uid, slider):
+        def worker(cfg, uid):
             release.wait(2)
             return {"ok": True, "stage": "skip_already"}
         with mock.patch("wb_raccoon_claim_agent.claim_uid", side_effect=worker):

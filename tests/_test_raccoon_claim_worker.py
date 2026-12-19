@@ -197,7 +197,8 @@ class ClaimWorkerTests(unittest.TestCase):
         self.assertNotIn("accounts_dir", source)
         self.assertNotIn("AutomationControlled", source)
         self.assertNotIn("webdriver", source)
-        self.assertNotIn("dragSlider", source)
+        self.assertNotIn("_drag_slider", source)
+        self.assertNotIn("slider", source)
 
 
 if __name__ == "__main__":

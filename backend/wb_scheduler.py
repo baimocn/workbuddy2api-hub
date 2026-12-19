@@ -1012,13 +1012,11 @@ class Scheduler:
                 self.log(f"! 小浣熊账号 [{uid8}] 每日积分探测失败: {exc}")
                 continue
             if (not res.get("ok") and res.get("status") == "claimable"
-                    and cfg.get("daily_claim_browser", True)):
+                    and cfg.get("daily_claim_browser", False)):
                 self.log(f"· 小浣熊账号 [{uid8}] 待领取，启动官方页面领取")
                 try:
                     import wb_raccoon_claim_agent as claim_agent
-                    out = claim_agent.claim_uid(
-                        cfg, acct.uid,
-                        slider=cfg.get("daily_claim_slider", False))
+                    out = claim_agent.claim_uid(cfg, acct.uid)
                 except Exception as exc:
                     out = None
                     self.log(f"! 小浣熊账号 [{uid8}] 领取异常: {exc}")

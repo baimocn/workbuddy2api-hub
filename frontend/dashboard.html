@@ -13797,7 +13797,7 @@ html[data-ui="next"] #pageSettings .next-settings-group.active .next-settings-gr
           <input id="setRaccoonAutoCheckin" type="checkbox" class="tw-check">
           每天自动探测每日积分
         </label>
-        <label class="tw-check-row" title="探测到待领取时用可见浏览器走官方页面领取（含官方滑块），需要桌面会话已登录；失败后当天不再重试">
+        <label class="tw-check-row" title="默认关闭；需自行配置 Playwright 和 Chromium。官方页面静默通过时自动领取，出现人机验证时转人工">
           <input id="setRaccoonBrowserClaim" type="checkbox" class="tw-check">
           每天自动领取每日积分（浏览器）
         </label>
@@ -18850,7 +18850,7 @@ function renderRaccoonSettings(cfg){
   const setCheck = (id, val) => { const el = document.getElementById(id); if(el) el.checked = val === true; };
   setCheck("setRaccoonEnabled", cfg.enabled);
   setCheck("setRaccoonAutoCheckin", cfg.credits_auto_claim);
-  setCheck("setRaccoonBrowserClaim", cfg.daily_claim_browser !== false);
+  setCheck("setRaccoonBrowserClaim", cfg.daily_claim_browser === true);
   setCheck("setRaccoonImagesEnabled", cfg.images_enabled !== false);
   setCheck("setRaccoonIncludeHidden", cfg.include_upstream_hidden !== false);
   setCheck("setRaccoonStripTemp", cfg.strip_temperature !== false);

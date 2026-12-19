@@ -26,8 +26,7 @@ if HERE not in sys.path:
 import wb_raccoon as R  # noqa: E402
 from wb_raccoon_claim_browser import BrowserSession  # noqa: E402
 
-EXECUTABLE = "/home/baimo/.config/office-raccoon/agent/browsers/" \
-             "chromium_headless_shell-1226/chrome-headless-shell-linux64/chrome-headless-shell"
+EXECUTABLE = os.environ.get("WB_RACCOON_BROWSER", "")
 ORIGIN = "https://xiaohuanxiong.com"
 DEFAULT_PROFILE = os.path.expanduser("~/.local/share/wb-raccoon-claim")
 
@@ -78,7 +77,7 @@ def account_token(acct):
 
 
 def make_session(acct, profile_dir, headless, executable, profile=None,
-                 home_path="/work/home", slider=False):
+                 home_path="/work/home"):
     """Start Chromium with the account's own proxy and persistent browser profile."""
     sync_playwright = __import__("playwright.sync_api",
                                  fromlist=["sync_playwright"]).sync_playwright
@@ -93,8 +92,7 @@ def make_session(acct, profile_dir, headless, executable, profile=None,
         kwargs = dict(
             locale="zh-CN", timezone_id="Asia/Shanghai",
             viewport=shape["viewport"], accept_downloads=False,
-            args=["--window-size=1400,960", "--window-position=60,40",
-                  "--disable-blink-features=AutomationControlled"],
+            args=["--window-size=1400,960", "--window-position=60,40"],
         )
         if shape.get("user_agent"):
             kwargs.update(user_agent=shape["user_agent"],
@@ -106,8 +104,6 @@ def make_session(acct, profile_dir, headless, executable, profile=None,
             kwargs["proxy"] = proxy_cfg
         context = pw.chromium.launch_persistent_context(
             dir_path, headless=headless, executable_path=executable, **kwargs)
-        context.add_init_script(
-            "Object.defineProperty(navigator,'webdriver',{get:()=>undefined});")
         page = context.pages[0] if context.pages else context.new_page()
         context.add_cookies([{
             "name": name, "value": account_token(acct),
@@ -117,7 +113,6 @@ def make_session(acct, profile_dir, headless, executable, profile=None,
         session = BrowserSession(page, context=context, browser=None)
         session._pw = pw
         session.keep_open = True
-        session.slider = bool(slider)
         session.goto(ORIGIN + home_path)
         return session
     except Exception:
@@ -205,12 +200,12 @@ def attempt(session, acct, nickname=""):
 
 
 def _run_profile(uid, acct, profile_dir, executable, headless, shape, home_path,
-                 slider=False):
-    """一个设备画像走一遍：登录态校验 → 读状态 → 点领取（含滑块）→ 回读。"""
+):
+    """一个设备画像走一遍：登录态校验 → 读状态 → 点领取（验证转人工）→ 回读。"""
     token = account_token(acct)
     out = {"profile": shape["name"], "stage": "start"}
     session = make_session(acct, profile_dir, headless, executable, shape, home_path,
-                           slider=slider)
+)
     try:
         info = identity(session, token)
         out["identity"] = {k: (v[:8] if k == "id" else v) for k, v in info.items()}
@@ -253,7 +248,7 @@ def _close(session):
 
 
 def run(uid, accounts_dir, profile_dir, executable, headless, wait_human,
-        output, home_path="/work/home", profiles=None, slider=False):
+        output, home_path="/work/home", profiles=None):
     cfg, acct = load_account(accounts_dir, uid)
     result = {"target": uid, "stage": "start", "profile_dir": profile_dir,
               "attempts": []}
@@ -266,7 +261,7 @@ def run(uid, accounts_dir, profile_dir, executable, headless, wait_human,
     for shape in shapes:
         attempt_out, session = _run_profile(
             uid, acct, profile_dir, executable, headless, shape, home_path,
-            slider=slider)
+            )
         result["attempts"].append(attempt_out)
         result["profile"] = shape["name"]
         stage = attempt_out.get("stage")

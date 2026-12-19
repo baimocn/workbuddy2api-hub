@@ -19,10 +19,10 @@ def _prune(now):
             _JOBS.pop(uid, None)
 
 
-def _worker(cfg, uid, slider):
+def _worker(cfg, uid):
     from wb_raccoon_claim_agent import claim_uid
     try:
-        result = claim_uid(cfg, uid, slider=slider)
+        result = claim_uid(cfg, uid)
         job = {"state": "done", "finished": time.time(), "result": result}
     except Exception as exc:                      # noqa: BLE001 - reported to the panel
         job = {"state": "failed", "finished": time.time(),
@@ -44,8 +44,7 @@ def start(cfg, uid):
             return {"ok": False, "status": "running", "uid": key,
                     "message": "该账号正在领取中"}
         _JOBS[key] = {"state": "running", "started": now}
-    slider = bool((cfg or {}).get("daily_claim_slider", False))
-    threading.Thread(target=_worker, args=(cfg, key, slider),
+    threading.Thread(target=_worker, args=(cfg, key),
                      name="raccoon-claim-%s" % key[-6:], daemon=True).start()
     return {"ok": True, "status": "started", "uid": key,
             "message": "已开始领取，请稍候刷新状态"}

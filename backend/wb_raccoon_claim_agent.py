@@ -1,9 +1,8 @@
 # -*- coding: utf-8 -*-
 """Daily-claim agent for Raccoon accounts (own accounts only).
 
-Runs inside the desktop user session so a headed Chromium is available: the
-official page only releases the claim after the Aliyun slider passes, and the
-headless run was rejected with `captcha_invalid`.
+Requires an explicitly configured Playwright interpreter and Chromium. If the
+official page presents human verification, the run stops for manual handling.
 
 Flow per account:
     probe (GET setting_info) -> claimable -> official page claim -> re-probe
@@ -24,18 +23,10 @@ if HERE not in sys.path:
 import wb_raccoon as R  # noqa: E402
 from wb_raccoon_claim_live import PROFILES, run  # noqa: E402
 
-DEFAULT_ACCOUNTS = os.environ.get(
-    "WB_ACCOUNTS_DIR", "/home/baimo/services/wb-switch-20261215/accounts")
-DEFAULT_PROFILE_ROOT = os.path.expanduser("~/.local/share/wb-raccoon-claim")
-DEFAULT_EXECUTABLE = os.environ.get(
-    "WB_RACCOON_BROWSER",
-    "/home/baimo/.config/office-raccoon/agent/browsers/chromium-1226/"
-    "chrome-linux64/chrome")
-# The gateway panel runs on the system interpreter, which has no Playwright;
-# this one does. Used to re-enter claim_uid() in a subprocess when needed.
-DEFAULT_PYTHON = os.environ.get(
-    "WB_RACCOON_CLAIM_PYTHON",
-    "/home/baimo/.config/office-raccoon/agent/box-agent-runtime/runtime/python/bin/python3")
+DEFAULT_ACCOUNTS = os.environ.get("WB_ACCOUNTS_DIR", "")
+DEFAULT_PROFILE_ROOT = os.path.join(DEFAULT_ACCOUNTS or os.getcwd(), "raccoon-claim-profile")
+DEFAULT_EXECUTABLE = os.environ.get("WB_RACCOON_BROWSER", "")
+DEFAULT_PYTHON = os.environ.get("WB_RACCOON_CLAIM_PYTHON", "")
 
 
 def _playwright_available():
@@ -46,11 +37,11 @@ def _playwright_available():
         return False
 
 
-def _claim_via_subprocess(directory, uid, headless, slider, profiles=None):
+def _claim_via_subprocess(directory, uid, headless, profiles=None):
     """Run the agent with the Playwright interpreter, preserving failures."""
     import subprocess
     import tempfile
-    if not os.path.exists(DEFAULT_PYTHON):
+    if not DEFAULT_PYTHON or not os.path.isfile(DEFAULT_PYTHON):
         return {"ok": False, "stage": "error",
                 "message": "当前解释器缺少 playwright，且找不到备用解释器"}
     handle, path = tempfile.mkstemp(prefix="wb-claim-", suffix=".json")
@@ -63,8 +54,6 @@ def _claim_via_subprocess(directory, uid, headless, slider, profiles=None):
         args.extend(["--profiles", ",".join(p["name"] for p in profiles)])
     if headless:
         args.append("--headless")
-    if slider:
-        args.append("--slider")
     env = os.environ.copy()
     env.update(_display_env())
     try:
@@ -137,11 +126,13 @@ def _claim_lock_release(lock):
         fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
 
 
-def claim_uid(cfg, uid, headless=False, profiles=None, accounts_dir="",
-              slider=False):
+def claim_uid(cfg, uid, headless=False, profiles=None, accounts_dir=""):
     """Claim one account, serializing panel and scheduled calls across processes."""
-    directory = os.path.abspath(
-        accounts_dir or cfg.get("accounts_dir") or DEFAULT_ACCOUNTS)
+    directory = accounts_dir or cfg.get("accounts_dir") or DEFAULT_ACCOUNTS
+    if not directory:
+        return {"ok": False, "stage": "error", "uid": uid,
+                "message": "未配置账号目录"}
+    directory = os.path.abspath(directory)
     lock_path = os.path.join(directory, "raccoon", "daily-claim-%s.lock" % uid)
     os.makedirs(os.path.dirname(lock_path), exist_ok=True)
     with open(lock_path, "a+", encoding="utf8") as lock:
@@ -153,14 +144,14 @@ def claim_uid(cfg, uid, headless=False, profiles=None, accounts_dir="",
         try:
             if not _playwright_available():
                 return _claim_via_subprocess(
-                    directory, uid, headless, slider, profiles)
+                    directory, uid, headless, profiles)
             return _claim_in_process(
-                directory, uid, headless, profiles, slider)
+                directory, uid, headless, profiles)
         finally:
             _claim_lock_release(lock)
 
 
-def _claim_in_process(directory, uid, headless, profiles, slider):
+def _claim_in_process(directory, uid, headless, profiles):
     cfg = R.load_config(directory)
     pool = R.pool_for(directory, trigger_auto=False)
     acct = pool.get(uid)
@@ -183,7 +174,7 @@ def _claim_in_process(directory, uid, headless, profiles, slider):
     try:
         result = run(uid, directory, DEFAULT_PROFILE_ROOT, DEFAULT_EXECUTABLE,
                      headless=headless, wait_human=False, output="",
-                     profiles=profiles, slider=slider)
+                     profiles=profiles)
         if result.get("ok"):
             probe = R.checkin(cfg, uid)
             result["credits"] = probe.get("credits")
@@ -220,11 +211,12 @@ def main(argv=None):
     parser.add_argument("--uids", default="")
     parser.add_argument("--profiles", default="chrome-desktop,iphone-safari")
     parser.add_argument("--headless", action="store_true")
-    parser.add_argument("--slider", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--output", default="")
     args = parser.parse_args(argv)
 
+    if not args.accounts_dir or not args.executable:
+        parser.error("必须配置 --accounts-dir 和 --executable")
     shapes = [p for p in PROFILES
               if p["name"] in [n.strip() for n in args.profiles.split(",")]]
     cfg = R.load_config(args.accounts_dir)
@@ -260,8 +252,7 @@ def main(argv=None):
             continue
         result = run(acct.uid, args.accounts_dir, args.profile,
                      args.executable, headless=bool(args.headless),
-                     wait_human=False, output="", profiles=shapes,
-                     slider=bool(args.slider))
+                     wait_human=False, output="", profiles=shapes)
         entry.update(stage=result.get("stage"), ok=bool(result.get("ok")),
                      claim=result.get("claim"),
                      message=result.get("message") or result.get("error") or "",
